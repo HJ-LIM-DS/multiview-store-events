@@ -5,6 +5,7 @@ Ultralytics에도 W&B 연동이 들어 있지만, 학습 인자를 그대로 올
 
 Ultralytics는 학습의 정해진 시점마다 등록된 함수(콜백)를 불러 준다.
 - on_pretrain_routine_start: 학습 준비를 시작할 때 -> W&B 실행을 연다
+- on_train_epoch_start: 에폭 학습을 시작할 때 -> '에폭 진행 중' 표시
 - on_fit_epoch_end: 한 에폭의 학습과 검증이 끝났을 때 -> 손실, 검증 지표, 학습률을 올린다
 """
 
@@ -19,17 +20,27 @@ class WandbLogger:
         self.name = name
         self.extra_config = extra_config or {}
         self.run = None  # 학습이 시작되면 wandb 실행 객체가 들어간다
+        self._epoch_running = False
 
     def attach(self, model) -> None:
         """Ultralytics 모델 객체에 콜백을 등록한다."""
         model.add_callback("on_pretrain_routine_start", self.on_pretrain_routine_start)
+        model.add_callback("on_train_epoch_start", self.on_train_epoch_start)
         model.add_callback("on_fit_epoch_end", self.on_fit_epoch_end)
 
     def on_pretrain_routine_start(self, trainer) -> None:
         # trainer.args: 학습 인자 전체. init_run이 그 안의 절대 경로를 상대 경로로 바꿔서 올린다.
         self.run = init_run(self.job_type, name=self.name, config={**vars(trainer.args), **self.extra_config})
 
+    def on_train_epoch_start(self, trainer) -> None:
+        self._epoch_running = True
+
     def on_fit_epoch_end(self, trainer) -> None:
+        # Ultralytics는 학습이 끝난 뒤 best.pt를 평가하고, 에폭 번호를 1 올려 이 콜백을 한 번 더 부른다.
+        # 그 값은 에폭 곡선의 한 점이 아니므로 올리지 않는다. best.pt 지표는 학습 스크립트가 따로 평가해 기록한다.
+        if not self._epoch_running:
+            return
+        self._epoch_running = False
         logs = {
             **trainer.label_loss_items(trainer.tloss, prefix="train"),  # 학습 손실 (box, cls 등)
             **trainer.metrics,  # 검증 지표 (precision, recall, mAP50, mAP50-95, 검증 손실)
