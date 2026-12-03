@@ -7,6 +7,8 @@ YOLO 라벨 형식: 이미지마다 같은 이름의 .txt 파일, 한 줄에 물
     고정 CCTV는 같은 카메라라면 배경이 거의 같다. 그래서 한 프레임의 "지팡이 + 사용자" 영역을
     같은 시점의 다른 프레임에 '같은 위치 그대로' 붙이면 원근·크기·조명이 자연스럽게 맞는다.
     붙이는 자리에 이미 사람이나 보조기구가 있으면 가려서 라벨이 틀려지므로 그런 자리는 피한다.
+    다만 촬영 시각이 다르면 그림자·밝기가 달라 붙인 사각형의 테두리가 보일 수 있다. 탐지기가 이 테두리를
+    지팡이의 단서로 외우지 않도록, 경계 처리 방식을 두 가지(알파 블렌딩, Poisson 블렌딩)로 섞어 쓴다.
 """
 
 from __future__ import annotations
@@ -32,6 +34,15 @@ def boxes_by_frame(tracks: list[dict]) -> dict[int, list[tuple[str, Box]]]:
         for frame, box in zip(track["frames"], track["boxes"]):
             out[frame].append((label, tuple(float(v) for v in box)))
     return dict(out)
+
+
+def labeled_frames(ann: dict) -> set[int]:
+    """라벨(사람 또는 보조기구 박스)이 하나라도 있는 프레임 번호들.
+
+    이동약자 클립은 프레임의 약 40%에 라벨이 전혀 없고, 그중에는 보조기구가 보이는데 라벨이 빠진 프레임도 있다.
+    그래서 라벨 없는 프레임은 '보조기구 없음'으로 믿을 수 없다. 학습·평가 이미지는 이 집합 안에서만 고른다.
+    """
+    return {int(f) for kind in ("people", "aids") for track in ann[kind] for f in track["frames"]}
 
 
 def clip_box(box: Box, width: int, height: int) -> Box:
@@ -110,6 +121,28 @@ def paste(dst: np.ndarray, src: np.ndarray, region: Box, feather: int = 6) -> np
     blended = alpha * src[y1:y2, x1:x2] + (1.0 - alpha) * dst[y1:y2, x1:x2]
     out[y1:y2, x1:x2] = np.round(blended).astype(dst.dtype)
     return out
+
+
+def poisson_paste(dst: np.ndarray, src: np.ndarray, region: Box) -> np.ndarray:
+    """src의 region 영역을 dst의 같은 위치에 Poisson 블렌딩(OpenCV seamlessClone)으로 붙인다.
+
+    Poisson 블렌딩은 픽셀 값 대신 '이웃 픽셀과의 차이(그래디언트)'를 src에서 가져오고,
+    영역 테두리의 값은 dst에 맞춘 뒤 그 사이를 방정식으로 채운다. 그래서 두 프레임의 밝기·그림자가 달라도
+    테두리에서 값이 끊기지 않는다. 대신 붙인 사람의 전체 밝기가 주변에 맞춰 조금 바뀔 수 있다.
+    """
+    import cv2  # 무거운 의존성(ml 그룹)이라 이 함수를 쓸 때만 불러온다
+
+    h, w = dst.shape[:2]
+    x1, y1, x2, y2 = (round(float(v)) for v in region)
+    # OpenCV는 이미지 가장자리 1픽셀을 경계 조건으로 쓰지 못하므로, 영역을 가장자리에서 1픽셀 안쪽으로 줄인다
+    x1, y1, x2, y2 = max(x1, 1), max(y1, 1), min(x2, w - 1), min(y2, h - 1)
+    if x2 - x1 < 16 or y2 - y1 < 16:  # 너무 작으면 방정식을 풀 내부가 거의 없으므로 알파 블렌딩으로 대신한다
+        return paste(dst, src, region)
+    mask = np.zeros((h, w), np.uint8)
+    mask[y1:y2, x1:x2] = 255
+    # 마스크 사각형의 중심을 넘기면 OpenCV가 src와 같은 위치(왼쪽 위 = (x1, y1))에 붙인다
+    center = (x1 + (x2 - x1) // 2, y1 + (y2 - y1) // 2)
+    return cv2.seamlessClone(src, dst, mask, center, cv2.NORMAL_CLONE)
 
 
 def ncc(a: np.ndarray, b: np.ndarray) -> float:

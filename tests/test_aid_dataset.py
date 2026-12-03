@@ -1,14 +1,17 @@
 """보조기구 학습 데이터 함수 테스트."""
 
 import numpy as np
+import pytest
 
 from msevents.data.aid_dataset import (
     boxes_by_frame,
     contains,
     is_free,
+    labeled_frames,
     ncc,
     paste,
     patch_region,
+    poisson_paste,
     to_yolo_lines,
 )
 
@@ -46,6 +49,30 @@ def test_paste_copies_center_and_keeps_outside():
     assert out[20, 20, 0] == 200  # 가운데는 src 그대로
     assert out[5, 5, 0] == 0 and out[35, 35, 0] == 0  # 영역 밖은 dst 그대로
     assert 0 < out[10, 20, 0] < 200  # 테두리는 섞인 값
+
+
+def test_labeled_frames_unions_people_and_aids():
+    ann = {"people": [{"frames": [1, 2, 3]}, {"frames": [10]}],
+           "aids": [{"label": "cane", "frames": [3, 4]}]}
+    assert labeled_frames(ann) == {1, 2, 3, 4, 10}
+
+
+def test_poisson_paste_keeps_position_and_matches_boundary():
+    pytest.importorskip("cv2")  # CI는 OpenCV(ml 그룹)를 설치하지 않으므로 건너뛴다
+    yy, xx = np.mgrid[0:80, 0:100]
+    dst = np.repeat((60 + 0.5 * xx + 0.3 * yy)[..., None], 3, axis=2).astype(np.uint8)  # 완만한 밝기 변화
+    src = dst + 50  # 같은 장면을 더 밝은 조명에서 찍은 경우
+    src[20:50, 45] = 250  # 위치 확인용 세로 선
+    out = poisson_paste(dst, src, (20, 10, 70, 60))
+
+    outside = np.ones((80, 100), bool)
+    outside[10:60, 20:70] = False
+    assert np.array_equal(out[outside], dst[outside])  # 영역 밖은 그대로
+    diff = np.abs(out.astype(int) - dst.astype(int))[..., 0]
+    assert np.argmax(diff[35]) == 45  # 선이 원래 열(45)에 그대로 붙는다 (위치 어긋남 없음)
+    rest = diff[10:60, 20:70].copy()
+    rest[:, 23:28] = 0  # 선 주변을 빼고 보면
+    assert rest.mean() < 5  # 밝기 차이 50은 테두리를 dst에 맞추면서 거의 사라진다
 
 
 def test_ncc_same_and_different_scene():
