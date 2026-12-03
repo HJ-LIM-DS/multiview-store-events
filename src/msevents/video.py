@@ -15,15 +15,29 @@ import cv2
 import numpy as np
 
 
-def read_frames(path: str | Path, indices: list[int]) -> dict[int, np.ndarray]:
+def read_frames(path: str | Path, indices: list[int], retries: int = 2) -> dict[int, np.ndarray]:
     """지정한 프레임 번호의 이미지(BGR)만 골라 {번호: 이미지}로 돌려준다.
 
     압축 영상은 앞 프레임을 알아야 뒤 프레임을 풀 수 있어서, 처음부터 순서대로 읽되
     필요 없는 프레임은 grab()만 하고(색 변환 생략) 넘어간다.
+
+    읽기가 중간에 끊기면 처음부터 다시 읽어 못 읽은 프레임만 채운다(최대 retries번).
+    실제로 WSL에서 Windows 드라이브(/mnt/...)의 영상을 여러 프로세스가 동시에 읽을 때, 같은 영상이
+    한 번은 66번 프레임에서 끊기고 다시 읽으면 끝까지 읽힌 적이 있다.
+    영상이 라벨보다 실제로 짧아 끝내 못 읽은 프레임은 결과에서 빠지므로, 부르는 쪽에서 빠진 번호를 확인한다.
     """
     wanted = set(indices)
-    if not wanted:
-        return {}
+    frames: dict[int, np.ndarray] = {}
+    for _ in range(retries + 1):
+        missing = wanted - frames.keys()
+        if not missing:
+            break
+        frames.update(_read_once(path, missing))
+    return frames
+
+
+def _read_once(path: str | Path, wanted: set[int]) -> dict[int, np.ndarray]:
+    """영상을 처음부터 한 번 읽으며 wanted에 든 프레임을 모은다. 읽기가 끊기면 거기까지만 돌려준다."""
     frames: dict[int, np.ndarray] = {}
     cap = cv2.VideoCapture(str(path))
     try:

@@ -101,12 +101,16 @@ def detected_people(paths, clip_id: str) -> dict[int, list[tuple[float, float, f
     return out
 
 
-def extract_clip(job: dict) -> list[dict]:
-    """클립 하나에서 정한 프레임을 JPEG로 저장하고 YOLO 라벨을 쓴다. 이미지별 기록을 돌려준다."""
+def extract_clip(job: dict) -> tuple[list[dict], list[int]]:
+    """클립 하나에서 정한 프레임을 JPEG로 저장하고 YOLO 라벨을 쓴다.
+
+    (이미지별 기록, 영상에서 끝내 읽지 못한 프레임 번호)를 돌려준다.
+    """
     root = Path(job["root"])
     ann = json.loads(Path(job["ann"]).read_text(encoding="utf-8"))
     aids = boxes_by_frame(ann["aids"])
     images = read_frames(job["video"], job["frames"])
+    unreadable = sorted(set(job["frames"]) - images.keys())
     records = []
     for frame, img in sorted(images.items()):
         name = f"{job['clip_id']}_{frame:04d}"
@@ -117,7 +121,7 @@ def extract_clip(job: dict) -> list[dict]:
         (root / "labels" / job["split"] / f"{name}.txt").write_text("".join(f"{x}\n" for x in lines), encoding="utf-8")
         records.append({"name": name, "clip_id": job["clip_id"], "frame": frame, "split": job["split"],
                         "scenario": job["scenario"], "classes": [int(x.split()[0]) for x in lines]})
-    return records
+    return records, unreadable
 
 
 def background(root: Path, split: str, names: list[str], size=(192, 108)) -> np.ndarray:
@@ -214,8 +218,12 @@ def main() -> None:
     jobs, dropped = plan_jobs(paths, root)
     # spawn: 새 파이썬 프로세스로 작업자를 띄운다. fork는 OpenCV 내부 스레드와 엉켜 멈추는 경우가 있다.
     with ProcessPoolExecutor(max_workers=6, mp_context=mp.get_context("spawn")) as pool:
-        records = [r for rs in tqdm(pool.map(extract_clip, jobs, chunksize=4), total=len(jobs), desc="프레임 추출")
-                   for r in rs]
+        results = list(tqdm(pool.map(extract_clip, jobs, chunksize=4), total=len(jobs), desc="프레임 추출"))
+    records = [r for rs, _ in results for r in rs]
+    # 다시 읽기까지 했는데도 못 읽은 프레임: 영상이 라벨보다 실제로 짧은 경우. 조용히 넘기지 않고 기록한다.
+    unreadable = {job["clip_id"]: miss for job, (_, miss) in zip(jobs, results) if miss}
+    if unreadable:
+        print(f"[경고] 영상에서 읽지 못한 프레임: 클립 {len(unreadable)}개, {sum(map(len, unreadable.values()))}장")
 
     pasted, cp_stats = copy_paste(paths, root, records)
 
@@ -239,7 +247,7 @@ def main() -> None:
                        "cane_repeat": CANE_REPEAT, "n_paste": N_PASTE, "view_ncc": VIEW_NCC,
                        "pose_cache": POSE_CACHE, "person_score": PERSON_SCORE, "poisson_ratio": POISSON_RATIO,
                        "seed": SEED},
-            "dropped_unlabeled_frames": dict(dropped),
+            "dropped_unlabeled_frames": dict(dropped), "unreadable_frames": unreadable,
             "copy_paste": cp_stats, "list_sizes": {s: len(v) for s, v in lists.items()}, "splits": {}}
     for split in OUT_SPLIT.values():
         rs = [r for r in records if r["split"] == split]
