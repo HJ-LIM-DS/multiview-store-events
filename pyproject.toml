@@ -1,0 +1,52 @@
+[project]
+name = "msevents"
+version = "0.1.0"
+description = "무인점포 다중 시점 CCTV에서 흡연과 교통약자 이벤트를 판정하는 영상 분석 파이프라인"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = "AGPL-3.0-only"
+# 핵심 의존성: 라벨 파싱, 분할, 판정 규칙, 평가처럼 GPU 없이 도는 부분만 둔다.
+# CI(GitHub Actions)는 이것만 설치해서 단위 테스트를 돌린다.
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+    "tqdm>=4.66",
+    "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+# 모델 추론·학습에 필요한 무거운 의존성. 로컬 GPU 환경에서만 `uv sync --extra ml` 로 설치한다.
+ml = [
+    "torch==2.5.1",
+    "torchvision==0.20.1",
+    "ultralytics==8.4.75",
+    "wandb>=0.19",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu124" }]
+torchvision = [{ index = "pytorch-cu124" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/msevents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

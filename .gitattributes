@@ -1,0 +1,6 @@
+# 운영체제와 상관없이 텍스트 파일 줄바꿈을 LF로 통일한다.
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.gif binary
+*.mp4 binary

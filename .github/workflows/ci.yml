@@ -1,0 +1,23 @@
+# 코드가 올라올 때마다 GPU 없이 돌 수 있는 검사(린트 + 단위 테스트)를 실행한다.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.12"  # uv 버전도 고정해, 버전 차이로 잠금 파일 검사가 깨지지 않게 한다
+          enable-cache: true
+          python-version: "3.11"
+      # 코어 의존성 + dev 그룹만 설치한다. torch 같은 GPU용 ml 추가 의존성은 설치하지 않는다.
+      # --locked: uv.lock 이 pyproject.toml 과 어긋나 있으면 바로 실패시켜, 고정한 버전으로만 검사하게 한다.
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
