@@ -19,13 +19,15 @@ import yaml
 from ultralytics import YOLO
 
 from msevents.config import REPO_ROOT, load_paths
-from msevents.yolo_wandb import WandbLogger
+from msevents.yolo_wandb import RUN_ID_FILE, WandbLogger
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="예: configs/aid/baseline.yaml")
     parser.add_argument("--smoke", action="store_true", help="코드 점검용: 1에폭, 학습 데이터 2%%, W&B 오프라인")
+    parser.add_argument("--resume", action="store_true",
+                        help="멈춘 학습을 같은 폴더의 last.pt에서 이어서 한다 (W&B도 같은 실행에 이어서 기록)")
     args = parser.parse_args()
 
     config_path = (REPO_ROOT / args.config).resolve() if not Path(args.config).is_absolute() else Path(args.config)
@@ -47,15 +49,24 @@ def main() -> None:
     paths.weights.mkdir(parents=True, exist_ok=True)
     os.chdir(paths.work_dir)
 
-    model = YOLO(model_def)
-    model.load(str(paths.weights / cfg["weights"]))  # 이름이 같고 모양이 같은 층만 사전학습 가중치를 옮긴다
-
     dataset_info = json.loads((dataset_dir / "info.json").read_text(encoding="utf-8"))
-    logger = WandbLogger("aid_train", name=cfg["name"],
-                         extra_config={"config_file": args.config, "dataset": cfg["dataset"],
-                                       "dataset_info": dataset_info})
-    logger.attach(model)
-    model.train(data=str(data_yaml), project=str(paths.runs / "aid"), name=cfg["name"], **cfg["train"])
+    extra_config = {"config_file": args.config, "dataset": cfg["dataset"], "dataset_info": dataset_info}
+    if args.resume:
+        # 학습은 에폭이 끝날 때마다 last.pt에 가중치·옵티마이저 상태·에폭 번호를 저장한다.
+        # Ultralytics의 resume은 그 파일에 들어 있는 학습 인자(출력 폴더 포함)를 그대로 되살려 이어서 돈다.
+        run_dir = paths.runs / "aid" / cfg["name"]
+        id_file = run_dir / RUN_ID_FILE
+        run_id = id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else None
+        model = YOLO(str(run_dir / "weights" / "last.pt"))
+        logger = WandbLogger("aid_train", name=cfg["name"], extra_config=extra_config, run_id=run_id)
+        logger.attach(model)
+        model.train(resume=True)
+    else:
+        model = YOLO(model_def)
+        model.load(str(paths.weights / cfg["weights"]))  # 이름이 같고 모양이 같은 층만 사전학습 가중치를 옮긴다
+        logger = WandbLogger("aid_train", name=cfg["name"], extra_config=extra_config)
+        logger.attach(model)
+        model.train(data=str(data_yaml), project=str(paths.runs / "aid"), name=cfg["name"], **cfg["train"])
 
     # 학습이 끝나면 가장 좋았던 가중치(best.pt)로 dev를 다시 평가해 클래스별 지표를 남긴다.
     save_dir = Path(model.trainer.save_dir)

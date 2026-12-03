@@ -49,10 +49,12 @@ def init_run(
     name: str | None = None,
     group: str | None = None,
     tags: list[str] | None = None,
+    run_id: str | None = None,
 ):
     """경로·개인정보가 새지 않도록 설정한 wandb 실행(run)을 시작해 돌려준다.
 
     키 파일이 없으면 offline 모드로 돌고, 나중에 `wandb sync`로 올릴 수 있다.
+    run_id를 주면 새 실행을 만들지 않고 그 실행에 이어서 기록한다(멈춘 학습을 재개할 때).
     """
     import wandb  # ml 추가 의존성이라 CPU 전용 환경(CI)에서도 이 모듈을 import할 수 있게 함수 안에서 가져온다
 
@@ -83,4 +85,6 @@ def init_run(
         dir=str(paths.work_dir),  # wandb의 로컬 임시 파일은 작업 폴더 아래 wandb/ 에 생긴다
         mode=mode,
         settings=settings,
+        id=run_id,
+        resume="allow" if run_id else None,
     )

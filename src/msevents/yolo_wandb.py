@@ -11,14 +11,20 @@ Ultralytics는 학습의 정해진 시점마다 등록된 함수(콜백)를 불�
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from msevents.experiment import init_run
+
+# 학습 폴더에 W&B 실행 ID를 적어 두는 파일. 학습이 멈췄다가 재개되면 이 ID로 같은 실행에 이어서 기록한다.
+RUN_ID_FILE = "wandb_run_id.txt"
 
 
 class WandbLogger:
-    def __init__(self, job_type: str, name: str, extra_config: dict | None = None):
+    def __init__(self, job_type: str, name: str, extra_config: dict | None = None, run_id: str | None = None):
         self.job_type = job_type
         self.name = name
         self.extra_config = extra_config or {}
+        self.run_id = run_id  # 재개할 때만 값이 있다
         self.run = None  # 학습이 시작되면 wandb 실행 객체가 들어간다
         self._epoch_running = False
 
@@ -30,7 +36,10 @@ class WandbLogger:
 
     def on_pretrain_routine_start(self, trainer) -> None:
         # trainer.args: 학습 인자 전체. init_run이 그 안의 절대 경로를 상대 경로로 바꿔서 올린다.
-        self.run = init_run(self.job_type, name=self.name, config={**vars(trainer.args), **self.extra_config})
+        self.run = init_run(self.job_type, name=self.name, config={**vars(trainer.args), **self.extra_config},
+                            run_id=self.run_id)
+        # 학습 폴더는 trainer가 만들어 둔 상태다. 재개에 쓸 실행 ID를 남긴다.
+        (Path(trainer.save_dir) / RUN_ID_FILE).write_text(self.run.id, encoding="utf-8")
 
     def on_train_epoch_start(self, trainer) -> None:
         self._epoch_running = True
