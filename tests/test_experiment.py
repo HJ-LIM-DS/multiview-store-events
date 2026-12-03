@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from msevents.tracking import sanitize
+from msevents.experiment import sanitize
 
 ROOTS = [Path("/data/work"), Path("/data/raw")]
 

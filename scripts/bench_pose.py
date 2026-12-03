@@ -29,6 +29,7 @@ from tqdm import tqdm
 from ultralytics import YOLO
 
 from msevents.config import load_paths
+from msevents.experiment import init_run
 from msevents.pose import (
     HAND_MASK,
     MATCHED_COCO_IDX,
@@ -37,7 +38,6 @@ from msevents.pose import (
     match_and_score,
     results_to_arrays,
 )
-from msevents.tracking import init_run
 from msevents.video import read_frames
 
 MODELS = ("yolo26s-pose", "yolo26m-pose", "yolo26l-pose")
