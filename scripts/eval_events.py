@@ -52,6 +52,8 @@ def main() -> None:
     parser.add_argument("--recent-aid-window", type=int, default=None, help="최근 보조기구 조건 (프레임, 0: 끔)")
     parser.add_argument("--smoke-min-views", type=int, default=None, help="2: 흡연 2시점 동의 대조군")
     parser.add_argument("--fusion", choices=["time", "identity"], default=None)
+    parser.add_argument("--smoke-source", choices=["rule", "learned"], default=None, help="learned: H6 점수(smoke_score)")
+    parser.add_argument("--smoke-threshold", type=float, default=None, help="learned일 때 알림 기준값")
     parser.add_argument("--n-boot", type=int, default=2000)
     parser.add_argument("--record", action="store_true", help="보고서에 싣는 결과: 저장소 results/ 에도 쓴다")
     args = parser.parse_args()
@@ -59,7 +61,7 @@ def main() -> None:
     paths = load_paths()
     rules = load_rules(args.rules)
     for key in ("min_aid_frames", "smoke_near", "smoke_far", "smoke_window", "smoke_k", "recent_aid_window",
-                "smoke_min_views", "fusion"):
+                "smoke_min_views", "fusion", "smoke_source", "smoke_threshold"):
         if getattr(args, key) is not None:
             rules[key] = getattr(args, key)
     items = load_items(paths, args.pred)
