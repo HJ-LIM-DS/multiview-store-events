@@ -155,9 +155,16 @@ def format_duration(seconds: float) -> str:
     return f"{secs}초"
 
 
-def run_remaining_s(rows: list[dict], progress: dict | None, epochs: int, epoch_s_guess: float) -> float:
-    """현재 조건이 최대 에폭까지 간다고 볼 때 남은 시간(초). 조기 종료하면 이보다 일찍 끝난다."""
-    epoch_s = median([r["epoch_s"] for r in rows[1:]]) if len(rows) > 1 else epoch_s_guess  # 첫 에폭은 준비 시간 포함
+def run_remaining_s(rows: list[dict], progress: dict | None, epochs: int, epoch_s_guess: float,
+                    warmup_epochs: int = 3) -> float:
+    """현재 조건이 최대 에폭까지 간다고 볼 때 남은 시간(초). 조기 종료하면 이보다 일찍 끝난다.
+
+    에폭 시간은 워밍업이 끝난 에폭들의 중앙값을 쓴다. 워밍업(Ultralytics 기본 3에폭) 동안은 기울기 누적 횟수가
+    1부터 늘어나 최적화 단계가 자주 돌아서 느리고, 첫 에폭은 데이터 준비 시간도 들어 있다.
+    워밍업 뒤 에폭이 아직 없으면 어림값(epoch_s_guess)을 쓴다.
+    """
+    after_warmup = [r["epoch_s"] for r in rows if r["epoch"] > warmup_epochs]
+    epoch_s = median(after_warmup) if after_warmup else epoch_s_guess
     done = rows[-1]["epoch"] if rows else 0
     current_left = 0.0
     if progress is not None and progress.get("phase") == "train" and progress.get("n_batches"):

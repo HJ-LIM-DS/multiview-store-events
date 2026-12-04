@@ -44,15 +44,17 @@ def test_read_results_epoch_time_and_early_stop(tmp_path):
     rows = read_results(csv)
     assert [r["epoch_s"] for r in rows] == [900, 600, 600]
     assert early_stop_epoch(rows, epochs=60, patience=20) == 22  # 최고 2에폭 + 20
-    # 남은 시간: 첫 에폭(준비 시간 포함)을 뺀 에폭 시간 중앙값 600초 x 남은 57에폭
-    assert run_remaining_s(rows, None, 60, epoch_s_guess=999) == 57 * 600
+    # 남은 시간: 워밍업(1~3에폭)을 뺀 에폭 시간 중앙값. 워밍업 뒤 에폭이 없으면 어림값 x 남은 57에폭
+    assert run_remaining_s(rows, None, 60, epoch_s_guess=999) == 57 * 999
+    assert run_remaining_s(rows, None, 60, epoch_s_guess=999, warmup_epochs=1) == 57 * 600
 
 
 def test_remaining_counts_partial_epoch():
-    rows = [{"epoch": 1, "epoch_s": 900.0}, {"epoch": 2, "epoch_s": 600.0}, {"epoch": 3, "epoch_s": 600.0}]
-    progress = {"phase": "train", "epoch": 4, "batch": 300, "n_batches": 600}
-    # 4에폭이 반쯤: 남은 300초 + 5~10에폭 6개 x 600초
-    assert run_remaining_s(rows, progress, 10, epoch_s_guess=0) == 300 + 6 * 600
+    rows = [{"epoch": 1, "epoch_s": 900.0}, {"epoch": 2, "epoch_s": 800.0}, {"epoch": 3, "epoch_s": 700.0},
+            {"epoch": 4, "epoch_s": 600.0}]
+    progress = {"phase": "train", "epoch": 5, "batch": 300, "n_batches": 600}
+    # 5에폭이 반쯤: 워밍업 뒤 에폭 시간 600초 기준 남은 300초 + 6~10에폭 5개 x 600초
+    assert run_remaining_s(rows, progress, 10, epoch_s_guess=0) == 300 + 5 * 600
 
 
 def test_bar_and_duration():
