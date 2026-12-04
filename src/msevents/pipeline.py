@@ -21,9 +21,10 @@ from msevents.mobility import aid_evidence, confirm_frame
 from msevents.smoking import alarm_frames, hand_mouth_signal
 
 DEFAULT_TRACKER = {"high": 0.5, "low": 0.1, "new_track": 0.6, "match_iou": 0.2, "max_lost": 10}
+# 기본값은 사전 등록한 MVP 베이스라인(configs/rules/mvp.yaml)과 같다. 실험은 규칙 설정 파일로 값을 준다.
 DEFAULT_RULES = {
-    "min_aid_frames": 5,  # 교통약자 확정에 필요한 보조기구 연결 프레임 수 (dev에서 정함)
-    "smoke_near": 0.35, "smoke_far": 0.6, "smoke_window": 60, "smoke_k": 2,  # 흡연 규칙 (dev에서 정함)
+    "min_aid_frames": 9,  # 교통약자 확정에 필요한 보조기구 연결 프레임 수 (dev에서 정함)
+    "smoke_near": 0.5, "smoke_far": 0.75, "smoke_window": 120, "smoke_k": 4,  # 흡연 규칙 (dev에서 정함)
 }
 
 
