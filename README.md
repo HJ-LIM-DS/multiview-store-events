@@ -19,7 +19,8 @@ uv run python scripts/cache_aid.py --run aid_base_s960 --splits dev    # 보조�
 uv run python scripts/build_entrance_zones.py --draw                   # 출입구 구역 생성
 uv run python scripts/run_pipeline.py --split dev --aids aid_base_s960 --name dev_base   # 시점별 판정
 uv run python scripts/tune_rules.py --pred dev_base                    # dev에서 규칙 수치 선택
-uv run python scripts/eval_events.py --pred dev_base --rules configs/rules/mvp.yaml      # 이벤트 평가
+uv run python scripts/eval_events.py --pred dev_base --rules configs/rules/mvp.yaml --record   # 이벤트 평가 (+ results/ 에 개수 기록)
+uv run python scripts/results_tables.py                                # 기록으로 docs/results.md의 표 만들기
 uv run python scripts/render_demo.py --pred dev_base --session <세션> --rules configs/rules/mvp.yaml   # 데모 영상
 ```
 
@@ -27,7 +28,7 @@ uv run python scripts/render_demo.py --pred dev_base --session <세션> --rules 
 
 ## 결과 (MVP 베이스라인, test 1회)
 
-test는 공식 Validation(세션 49개)이고, 사전 등록한 고정 시스템으로 한 번만 평가했습니다. 세부 수치와 신뢰구간, 관찰은 [docs/results.md](docs/results.md)에 있습니다.
+test는 공식 Validation(세션 49개)이고, 사전 등록한 고정 시스템으로 한 번만 평가했습니다. 세부 수치와 신뢰구간, 관찰은 [docs/results.md](docs/results.md)에 있습니다. 보고한 수치는 평가 단위별 개수 기록([results/](results/), 라벨 원자료 없음)에서 CI가 다시 계산해 검증합니다.
 
 | 단위 | 교통약자 입장 재현율 | 흡연 재현율 | 흡연 시간당 오경보 |
 |---|---|---|---|

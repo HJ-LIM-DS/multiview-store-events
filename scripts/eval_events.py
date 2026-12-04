@@ -3,7 +3,10 @@
 평가 정의는 msevents.event_eval 설명 참고. 신뢰구간은 세션 단위 부트스트랩 95%다.
 
 실행: uv run python scripts/eval_events.py --pred dev_gtaid --rules configs/rules/mvp_gtaid.yaml
-출력: WORK_DIR/eval/events_<pred>[_<tag>].json (요약표) + 화면 출력
+출력: WORK_DIR/eval/events_<pred>[_<tag>].json (요약표 + 평가 단위별 개수) + 화면 출력
+      --record를 붙이면 같은 파일을 저장소의 results/ 에도 쓴다. 보고서(docs/results.md)에 싣는 결과만 붙인다.
+      results/ 의 파일에는 개수만 있고 박스·라벨 원자료는 없다. CI가 이 개수로 요약표·신뢰구간·McNemar를
+      다시 계산해 저장된 요약, docs/results.md의 표와 맞는지 검사한다(tests/test_results_record.py).
 """
 
 from __future__ import annotations
@@ -15,12 +18,13 @@ import pandas as pd
 from run_pipeline import view_zones
 
 from msevents.config import REPO_ROOT, load_paths
-from msevents.event_eval import bootstrap_ci, evaluate_clips, mcnemar, summarize
+from msevents.event_eval import counts_record, dumps_report, evaluate_clips, make_report
 from msevents.pipeline import load_rules
 from msevents.zones import load_zones
 
 SCOPES = {"view": "시점별(그 시점 정답)", "single": "카메라 1대(세션 정답)",
           "best_single": "가장 좋은 카메라 1대(세션 정답)", "fused": "다중 시점 융합(세션 정답)"}
+RECORD_DIR = REPO_ROOT / "results"
 
 
 def load_items(paths, pred_name: str) -> list[dict]:
@@ -32,29 +36,6 @@ def load_items(paths, pred_name: str) -> list[dict]:
         ann = json.loads((paths.annotations / f"{pred['clip_id']}.json").read_text(encoding="utf-8"))
         items.append({"pred": pred, "ann": ann, "zones": view_zones(zones, pred)})
     return items
-
-
-def report(result: dict, n_boot: int) -> dict:
-    """세 단위 x 세 종류의 지표와 신뢰구간을 표로 만든다."""
-    rows = []
-    for scope in SCOPES:
-        units, groups = result[scope]
-        for kind in ("entry", "stop", "smoking"):
-            s = summarize(units, kind)
-            row = {"scope": scope, "type": kind, **{k: s[k] for k in ("n_gt", "tp", "fp", "fp_other", "dup",
-                                                                      "ignored", "recall", "precision", "f1")}}
-            row["recall_ci"] = bootstrap_ci(units, groups, kind, "recall", n_boot)
-            if kind == "smoking":
-                row["fp_per_hour"] = s["fp_per_hour"]
-                row["fp_per_hour_ci"] = bootstrap_ci(units, groups, kind, "fp_per_hour", n_boot)
-                row["latency_median_s"] = s["latency_median_s"]
-            else:
-                row["f1_ci"] = bootstrap_ci(units, groups, kind, "f1", n_boot)
-            rows.append(row)
-    # 융합 대 가장 좋은 카메라 1대: 같은 정답 이벤트를 찾았는지 짝지어 비교 (H3: 교통약자, H4: 흡연)
-    tests = {name: mcnemar(result["fused"][0], result["best_single"][0], kinds)
-             for name, kinds in {"mobility(entry+stop)": ("entry", "stop"), "smoking": ("smoking",)}.items()}
-    return {"rows": rows, "gate": result["gate"], "mcnemar_fused_vs_best_single": tests}
 
 
 def main() -> None:
@@ -69,6 +50,7 @@ def main() -> None:
     parser.add_argument("--smoke-window", type=int, default=None)
     parser.add_argument("--smoke-k", type=int, default=None)
     parser.add_argument("--n-boot", type=int, default=2000)
+    parser.add_argument("--record", action="store_true", help="보고서에 싣는 결과: 저장소 results/ 에도 쓴다")
     args = parser.parse_args()
 
     paths = load_paths()
@@ -77,9 +59,10 @@ def main() -> None:
         if getattr(args, key) is not None:
             rules[key] = getattr(args, key)
     items = load_items(paths, args.pred)
-    out = report(evaluate_clips(items, rules), args.n_boot)
+    result = evaluate_clips(items, rules)
+    out = make_report(result, args.n_boot)
     out.update(pred=args.pred, rules_file=args.rules, rules=rules, n_clips=len(items),
-               n_sessions=len({i["pred"]["session"] for i in items}))
+               n_sessions=len({i["pred"]["session"] for i in items}), counts=counts_record(result))
 
     table = pd.DataFrame(out["rows"])
     pd.set_option("display.width", 200)
@@ -97,11 +80,13 @@ def main() -> None:
         print(f"McNemar 융합 대 가장 좋은 카메라 1대 / {name}: 융합만 찾음 {t['a_only']}, "
               f"카메라 1대만 찾음 {t['b_only']}, p = {t['p_value']:.4f}")
 
-    out_dir = paths.work_dir / "eval"
-    out_dir.mkdir(parents=True, exist_ok=True)
     name = f"events_{args.pred}" + (f"_{args.tag}" if args.tag else "")
-    (out_dir / f"{name}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float),
-                                          encoding="utf-8")
+    text = dumps_report(out)
+    out_dirs = [paths.work_dir / "eval"] + ([RECORD_DIR] if args.record else [])
+    for out_dir in out_dirs:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
+        print(f"저장: {out_dir / f'{name}.json'}")
 
 
 if __name__ == "__main__":

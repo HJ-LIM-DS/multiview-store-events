@@ -23,6 +23,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+
 import numpy as np
 
 from msevents.bytetrack import iou_matrix
@@ -32,7 +35,10 @@ from msevents.pipeline import make_alarms, track_box_at
 from msevents.track_eval import gt_person_boxes
 
 MOBILITY_TYPES = ("entry", "stop")
+KINDS = ("entry", "stop", "smoking")
 HEAD_JOINTS = ("Center head", "Neck base")
+SCOPES = {"view": "시점별", "single": "카메라 1대", "best_single": "가장 좋은 카메라 1대", "fused": "다중 시점 융합"}
+SUMMARY_KEYS = ("n_gt", "tp", "fp", "fp_other", "dup", "ignored", "recall", "precision", "f1")
 
 
 def gt_mobility_events(gt_boxes: dict[int, np.ndarray], zones: list[np.ndarray]) -> list[dict]:
@@ -196,7 +202,7 @@ def summarize(units: list[dict], kind: str) -> dict:
     recall = tot["tp"] / tot["n_gt"] if tot["n_gt"] else float("nan")
     precision = tot["tp"] / (tot["tp"] + tot["fp"]) if tot["tp"] + tot["fp"] else float("nan")
     f1 = 2 * precision * recall / (precision + recall) if precision + recall > 0 else 0.0
-    latency = [x for u in units for x in u[kind]["latency"]]
+    latency = alarm_latency(units, kind)
     negative_hours = sum(u.get("negative_frames", 0) for u in units) / FPS / 3600
     return {**tot, "recall": recall, "precision": precision, "f1": f1,
             "latency_median_s": float(np.median(latency)) / FPS if latency else float("nan"),
@@ -289,3 +295,74 @@ def evaluate_clips(items: list[dict], rules: dict) -> dict:
                 best_units.append(single)
     return {"view": (view_units, view_groups), "single": (single_units, single_groups),
             "fused": (fused_units, fused_groups), "best_single": (best_units, fused_groups), "gate": gate}
+
+
+def make_report(result: dict, n_boot: int = 2000) -> dict:
+    """네 단위 x 세 종류의 지표·신뢰구간 표와, 융합 대 가장 좋은 카메라 1대 McNemar 검정을 만든다.
+
+    result는 evaluate_clips의 반환값이거나, 저장해 둔 개수 기록을 result_from_record로 되돌린 것이다.
+    개수만으로 계산하므로 두 경우의 결과가 같다(CI에서 이것을 검사한다).
+    """
+    rows = []
+    for scope in SCOPES:
+        units, groups = result[scope]
+        for kind in KINDS:
+            s = summarize(units, kind)
+            row = {"scope": scope, "type": kind, **{k: s[k] for k in SUMMARY_KEYS}}
+            row["recall_ci"] = bootstrap_ci(units, groups, kind, "recall", n_boot)
+            if kind == "smoking":
+                row["fp_per_hour"] = s["fp_per_hour"]
+                row["fp_per_hour_ci"] = bootstrap_ci(units, groups, kind, "fp_per_hour", n_boot)
+                row["latency_median_s"] = s["latency_median_s"]
+            else:
+                row["f1_ci"] = bootstrap_ci(units, groups, kind, "f1", n_boot)
+            rows.append(row)
+    # 융합 대 가장 좋은 카메라 1대: 같은 정답 이벤트를 찾았는지 짝지어 비교 (H3: 교통약자, H4: 흡연)
+    tests = {name: mcnemar(result["fused"][0], result["best_single"][0], kinds)
+             for name, kinds in {"mobility(entry+stop)": MOBILITY_TYPES, "smoking": ("smoking",)}.items()}
+    return {"rows": rows, "gate": result["gate"], "mcnemar_fused_vs_best_single": tests, "n_boot": n_boot}
+
+
+def counts_record(result: dict) -> dict:
+    """평가 결과에서 평가 단위(시점·세션)별 개수만 뽑아 저장할 형태로 만든다.
+
+    단위마다 종류별 정답 수, 맞힘·오경보·중복·무시 수, 맞힌 알림의 지연(프레임), 정답 묶음별 맞힘 여부와
+    흡연 음성 시간(프레임)만 남는다. 박스, 관절, 라벨 원자료는 들어가지 않으므로 저장소에 올릴 수 있다.
+    그룹(세션 이름)은 세션 부트스트랩에서 같은 세션의 단위를 함께 뽑는 데 쓴다.
+    """
+    return {"scopes": {s: {"groups": list(result[s][1]), "units": result[s][0]} for s in SCOPES},
+            "gate": result["gate"]}
+
+
+def dumps_report(out: dict) -> str:
+    """평가 결과를 JSON 문자열로 만든다. 요약은 들여써서 읽기 쉽게, 평가 단위는 하나를 한 줄로 쓴다.
+
+    단위별 개수까지 들여쓰면 목록의 값마다 줄이 생겨 파일이 3배 커지고, 저장소의 diff도 읽기 어렵다.
+    """
+    units: list[str] = []
+
+    def plain(value):  # numpy 정수·실수를 파이썬 값으로 (JSON이 numpy 형식을 모른다)
+        return value.item() if hasattr(value, "item") else float(value)
+
+    def mark(unit: dict) -> str:
+        units.append(json.dumps(unit, ensure_ascii=False, separators=(",", ":"), default=plain))
+        return f"@@unit{len(units) - 1}@@"
+
+    marked = {**out}
+    if "counts" in out:
+        marked["counts"] = {**out["counts"], "scopes": {
+            s: {"groups": v["groups"], "units": [mark(u) for u in v["units"]]}
+            for s, v in out["counts"]["scopes"].items()}}
+    text = json.dumps(marked, indent=1, ensure_ascii=False, default=plain)
+    return re.sub(r'"@@unit(\d+)@@"', lambda m: units[int(m.group(1))], text) + "\n"
+
+
+def result_from_record(record: dict) -> dict:
+    """counts_record로 저장한 기록을 make_report가 받는 형태로 되돌린다."""
+    return {**{s: (record["scopes"][s]["units"], record["scopes"][s]["groups"]) for s in SCOPES},
+            "gate": record["gate"]}
+
+
+def alarm_latency(units: list[dict], kind: str) -> list[int]:
+    """맞힌 알림의 '이벤트 시각 -> 실제 알림 시각' 지연(프레임) 목록. 짝짓기는 이벤트 시각으로 하므로 따로 본다."""
+    return [x for u in units for x in u[kind]["latency"]]

@@ -56,6 +56,34 @@ def test_alarm_status():
     assert alarm_status({"type": "smoking", "frame": 7, "box": [0, 0, 100, 200]}, "smoking", {}, heads) == "gt"
 
 
+def _full_unit(entry_tp, n_frames, latency=(), matched=(True,)):
+    """make_report에 넣을 수 있는, 세 종류 개수를 모두 가진 평가 단위."""
+    def counts(tp, n_gt, lat, flags):
+        return {"n_gt": n_gt, "tp": tp, "fp": 1, "fp_other": 0, "dup": 0, "ignored": 0, "latency": list(lat),
+                "matched": list(flags)}
+    return {"entry": counts(entry_tp, 1, latency, matched), "stop": counts(0, 1, (), (False,)),
+            "smoking": counts(1, 1, (np.int64(9),), (True,)), "negative_frames": n_frames}
+
+
+def test_counts_record_round_trip_gives_same_report():
+    import json
+
+    from msevents.event_eval import counts_record, dumps_report, make_report, result_from_record
+
+    view = [_full_unit(1, 3600, (np.int64(6),)), _full_unit(0, 1800, (), (False,)), _full_unit(1, 900, (3,))]
+    result = {"view": (view, ["s1", "s1", "s2"]), "single": (view, ["s1", "s1", "s2"]),
+              "best_single": (view[1:], ["s1", "s2"]), "fused": (view[:1] + view[2:], ["s1", "s2"]),
+              "gate": {"gt": 3, "other": 0, "unknown": 1}}
+    report = make_report(result, n_boot=50)
+    saved = json.loads(dumps_report({**report, "counts": counts_record(result)}))
+    again = make_report(result_from_record(saved["counts"]), saved["n_boot"])
+    assert json.loads(json.dumps(again["rows"])) == json.loads(json.dumps(report["rows"]))  # 튜플·리스트 차이 없애고 비교
+    assert again["mcnemar_fused_vs_best_single"] == report["mcnemar_fused_vs_best_single"]
+    # 단위 하나가 한 줄에 들어가는지 (파일 크기와 diff를 줄이기 위한 형식)
+    text = dumps_report({**report, "counts": counts_record(result)})
+    assert '{"entry":{"n_gt":1,"tp":1,"fp":1' in text
+
+
 def test_mcnemar_counts_discordant_pairs():
     def unit(flags):
         return {"stop": {"matched": flags}}
