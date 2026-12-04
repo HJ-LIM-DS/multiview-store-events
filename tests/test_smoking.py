@@ -39,3 +39,13 @@ def test_alarm_needs_k_approaches_within_window_and_is_not_repeated():
     # 10, 30 -> 30에서 2번째 접근 -> 알림. 50, 70은 직전 알림 후 window(60) 안이라 다시 알리지 않음.
     # 150: 직전 접근(70)과 80프레임 차이라 창 안에 접근이 1번뿐 -> 알림 없음.
     assert alarm_frames(signal, window=60, k=2) == [30]
+
+
+def test_threshold_alarms_respects_refractory_window():
+    from msevents.smoking import threshold_alarms
+
+    score = np.full(300, 0.1)
+    score[[50, 60, 200]] = 0.9
+    score[100] = np.nan
+    assert threshold_alarms(score, 0.5, window=120) == [50, 200]
+    assert threshold_alarms(score, 0.95) == []

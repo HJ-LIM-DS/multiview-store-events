@@ -71,3 +71,15 @@ def alarm_frames(signal: np.ndarray, near: float = 0.35, far: float = 0.6, windo
         if len(recent) >= k and (not alarms or t - alarms[-1] >= window):
             alarms.append(t)
     return alarms
+
+
+def threshold_alarms(score: np.ndarray, threshold: float, window: int = 120) -> list[int]:
+    """점수(프레임 순서, NaN은 관측 없음)가 기준값 이상인 프레임에 알림을 낸다. 학습형 판정기(H6)용.
+
+    한 번 알림을 낸 뒤 window 동안은 다시 알리지 않는다(alarm_frames와 같은 중복 방지).
+    """
+    alarms: list[int] = []
+    for t in np.flatnonzero(np.nan_to_num(score, nan=-np.inf) >= threshold):
+        if not alarms or t - alarms[-1] >= window:
+            alarms.append(int(t))
+    return alarms

@@ -49,13 +49,17 @@ def main() -> None:
     parser.add_argument("--smoke-far", type=float, default=None)
     parser.add_argument("--smoke-window", type=int, default=None)
     parser.add_argument("--smoke-k", type=int, default=None)
+    parser.add_argument("--recent-aid-window", type=int, default=None, help="최근 보조기구 조건 (프레임, 0: 끔)")
+    parser.add_argument("--smoke-min-views", type=int, default=None, help="2: 흡연 2시점 동의 대조군")
+    parser.add_argument("--fusion", choices=["time", "identity"], default=None)
     parser.add_argument("--n-boot", type=int, default=2000)
     parser.add_argument("--record", action="store_true", help="보고서에 싣는 결과: 저장소 results/ 에도 쓴다")
     args = parser.parse_args()
 
     paths = load_paths()
     rules = load_rules(args.rules)
-    for key in ("min_aid_frames", "smoke_near", "smoke_far", "smoke_window", "smoke_k"):
+    for key in ("min_aid_frames", "smoke_near", "smoke_far", "smoke_window", "smoke_k", "recent_aid_window",
+                "smoke_min_views", "fusion"):
         if getattr(args, key) is not None:
             rules[key] = getattr(args, key)
     items = load_items(paths, args.pred)

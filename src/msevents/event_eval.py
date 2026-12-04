@@ -97,25 +97,40 @@ def alarm_status(alarm: dict, scenario: str, gt_boxes: dict[int, np.ndarray], gt
     return "gt" if inside else "other"
 
 
-def cluster_events(events: list[dict], tol: int = MATCH_TOL) -> list[dict]:
-    """같은 종류의 이벤트(여러 시점에서 나온 것)를 시간이 겹치면 하나로 묶는다. 단순 융합의 핵심.
+def identity_key(event: dict):
+    """같은 사람으로 볼 열쇠: 시점 간 전역 ID가 있으면 그것, 없으면 (시점, 트랙)이라 다른 알림과 묶이지 않는다."""
+    if event.get("global_id") is not None:
+        return ("global", event["global_id"])
+    return ("track", event.get("view"), event.get("track"))
+
+
+def cluster_events(events: list[dict], tol: int = MATCH_TOL, by_identity: bool = False) -> list[dict]:
+    """같은 종류의 이벤트(여러 시점에서 나온 것)를 시간이 겹치면 하나로 묶는다. 융합의 핵심.
 
     두 이벤트의 [frame - tol, end + tol] 구간이 겹치면 같은 이벤트로 본다(겹침이 이어지면 모두 한 덩어리).
+    by_identity=True(최종 시스템의 융합, preregistration.md 7.2)이면 같은 사람(identity_key)끼리만 묶는다.
+    시각만으로 묶으면 같은 시각 다른 사람의 알림이 정답 인물의 알림에 묶여 가려지기 때문이다.
     묶음: {"type", "frame": 가장 이른 시각, "end": 가장 늦은 끝, "frames": 구성원 시각들, "members": 구성원}
     알림 묶음의 status는 구성원 중 하나라도 gt면 gt, 모두 other면 other, 나머지는 unknown이다.
     """
+    groups: dict = {}
+    for e in events:
+        key = (e["type"], identity_key(e)) if by_identity else (e["type"],)
+        groups.setdefault(key, []).append(e)
     clusters: list[dict] = []
-    for kind in sorted({e["type"] for e in events}):
-        items = sorted((e for e in events if e["type"] == kind), key=lambda e: e["frame"])
-        for e in items:
-            last = clusters[-1] if clusters and clusters[-1]["type"] == kind else None
+    for key in sorted(groups, key=str):
+        group: list[dict] = []
+        for e in sorted(groups[key], key=lambda e: e["frame"]):
+            last = group[-1] if group else None
             if last is not None and e["frame"] - tol <= last["end"] + tol:
                 last["end"] = max(last["end"], e["end"])
                 last["frames"].append(e["frame"])
                 last["members"].append(e)
             else:
-                clusters.append({"type": kind, "frame": e["frame"], "end": e["end"], "frames": [e["frame"]],
-                                 "members": [e]})
+                group.append({"type": e["type"], "frame": e["frame"], "end": e["end"], "frames": [e["frame"]],
+                              "members": [e]})
+        clusters += group
+    clusters.sort(key=lambda c: (c["type"], c["frame"]))
     for c in clusters:
         statuses = {m.get("status") for m in c["members"]}
         if statuses != {None}:
@@ -229,6 +244,24 @@ def bootstrap_ci(units: list[dict], groups: list[str], kind: str, metric: str, n
     return float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))
 
 
+def require_view_agreement(alarms: list[dict], kind: str, min_views: int, tol: int = MATCH_TOL) -> list[dict]:
+    """kind 알림 가운데, 자기 시각 ±tol 프레임 안에 자기를 포함해 min_views개 이상 시점의 같은 종류 알림이 있는 것만 남긴다.
+
+    다른 종류의 알림은 그대로 둔다. 시점 하나의 오경보(손을 얼굴에 대는 동작 등)는 다른 시점에서 함께 나오기 어렵다는
+    가정의 단순 규칙이다.
+    """
+    of_kind = [a for a in alarms if a["type"] == kind]
+    kept = []
+    for a in alarms:
+        if a["type"] != kind:
+            kept.append(a)
+            continue
+        views = {b["view"] for b in of_kind if abs(b["frame"] - a["frame"]) <= tol}
+        if len(views) >= min_views:
+            kept.append(a)
+    return kept
+
+
 def _negative(gt_clusters: list[dict], n_frames: int, tol: int = MATCH_TOL) -> tuple[int, int]:
     """흡연 오경보를 세는 음성 시간: 흡연 정답이 없으면 전체, 있으면 가장 이른 시작 2초 전까지."""
     starts = [g["frame"] for g in gt_clusters if g["type"] == "smoking"]
@@ -246,7 +279,14 @@ def evaluate_clips(items: list[dict], rules: dict) -> dict:
     - best_single: 세션마다 그 세션의 정답 이벤트를 가장 많이 담은 카메라 한 대(동률이면 카메라 코드 순 첫째)
               정답을 보고 고른 '가장 좋은 자리의 카메라'라서 단일 카메라에 유리한 비교다. 융합과 McNemar로 짝 비교한다.
     - gate:   교통약자로 확정된 트랙의 누구 확인 결과 개수 (other = 일반인 확정)
+
+    rules의 평가 관련 항목 (msevents.pipeline.DEFAULT_RULES 참고)
+    - fusion: "time"이면 시각만으로, "identity"이면 같은 전역 ID끼리만 알림을 묶는다(모든 단위에 같이 적용).
+    - smoke_min_views: 2이면 융합 단위에서 흡연 알림은 ±2초 안에 다른 시점의 흡연 알림이 있을 때만 남긴다.
+      카메라가 1대인 세션은 그대로 둔다. VLM 검증(H5)과 비교하는 단순 대조군이다(preregistration.md 7.4).
     """
+    by_identity = rules.get("fusion", "time") == "identity"
+    min_views = int(rules.get("smoke_min_views", 1))
     view_units, view_groups = [], []
     sessions: dict[str, list[dict]] = {}
     gate = {"gt": 0, "other": 0, "unknown": 0}
@@ -262,7 +302,7 @@ def evaluate_clips(items: list[dict], rules: dict) -> dict:
             a["view"] = pred["camera"]
         gt_clusters = cluster_events(gt_events)
         negative = _negative(gt_clusters, n_frames)
-        unit = match_unit(gt_clusters, cluster_events(alarms), negative)
+        unit = match_unit(gt_clusters, cluster_events(alarms, by_identity=by_identity), negative)
         unit["negative_frames"] = negative[1] - negative[0]
         view_units.append(unit)
         view_groups.append(pred["session"])
@@ -281,13 +321,16 @@ def evaluate_clips(items: list[dict], rules: dict) -> dict:
     for session, views in sessions.items():
         gt_clusters = cluster_events([e for v in views for e in v["gt"]])
         negative = _negative(gt_clusters, max(v["n_frames"] for v in views))
-        fused = match_unit(gt_clusters, cluster_events([a for v in views for a in v["alarms"]]), negative)
+        session_alarms = [a for v in views for a in v["alarms"]]
+        if min_views > 1 and len(views) > 1:
+            session_alarms = require_view_agreement(session_alarms, "smoking", min_views)
+        fused = match_unit(gt_clusters, cluster_events(session_alarms, by_identity=by_identity), negative)
         fused["negative_frames"] = negative[1] - negative[0]
         fused_units.append(fused)
         fused_groups.append(session)
         best = min(views, key=lambda v: (-len(v["gt"]), v["camera"]))
         for v in views:
-            single = match_unit(gt_clusters, cluster_events(v["alarms"]), negative)
+            single = match_unit(gt_clusters, cluster_events(v["alarms"], by_identity=by_identity), negative)
             single["negative_frames"] = negative[1] - negative[0]
             single_units.append(single)
             single_groups.append(session)

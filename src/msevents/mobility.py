@@ -13,10 +13,14 @@
    확정되지 않은 트랙(일반인)의 이벤트로는 알림을 내지 않는다.
    min_aid_frames는 dev에서 "일반인 확정 0건"과 "일반인 입장·정지 알림 0건"을 함께 지키는 값 중
    가장 작은 값(재현율이 가장 높은 값)으로 정해 고정한다(docs/preregistration.md 2.2).
+
+3) 최근 보조기구 조건(3주 차): 확정된 트랙이라도 알림 시각 ± 15프레임(5초) 안에 보조기구 연결이 없으면
+   알림을 내지 않는다(aid_near). 수치는 튜닝하지 않는 고정값이다(docs/preregistration.md 7.2).
 """
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 
 import numpy as np
@@ -98,6 +102,17 @@ def aid_evidence(det_frames: np.ndarray, det_boxes: np.ndarray, det_track_ids: n
                 entry["frames"].append(int(f))
             entry["classes"][AID_CLASSES[int(aid_classes[a])]] += 1
     return out
+
+
+def aid_near(aid_frames: list[int], frame: int, window: int) -> bool:
+    """트랙에 frame ± window 프레임 안에 보조기구가 연결된 프레임이 하나라도 있는가.
+
+    최근 보조기구 조건(3주 차, docs/preregistration.md 7.2)에 쓴다. 게이트는 트랙 전체에서 증거를 모으므로,
+    추적 ID가 휠체어 사용자에서 미는 사람으로 바뀌면 확정 상태가 미는 사람에게 넘어간다.
+    알림 시각 근처에도 그 트랙에 보조기구가 붙어 있는지 확인해, 바뀐 뒤의 사람으로 알림이 나가는 것을 막는다.
+    """
+    lo = bisect_left(aid_frames, frame - window)
+    return lo < len(aid_frames) and aid_frames[lo] <= frame + window
 
 
 def confirm_frame(aid_frames: list[int], min_aid_frames: int) -> int | None:

@@ -17,14 +17,20 @@ import yaml
 from msevents.bytetrack import track_clip
 from msevents.config import REPO_ROOT
 from msevents.events import entry_frame, stop_events
-from msevents.mobility import aid_evidence, confirm_frame
-from msevents.smoking import alarm_frames, hand_mouth_signal
+from msevents.mobility import aid_evidence, aid_near, confirm_frame
+from msevents.smoking import alarm_frames, hand_mouth_signal, threshold_alarms
 
 DEFAULT_TRACKER = {"high": 0.5, "low": 0.1, "new_track": 0.6, "match_iou": 0.2, "max_lost": 10}
 # 기본값은 사전 등록한 MVP 베이스라인(configs/rules/mvp.yaml)과 같다. 실험은 규칙 설정 파일로 값을 준다.
 DEFAULT_RULES = {
     "min_aid_frames": 9,  # 교통약자 확정에 필요한 보조기구 연결 프레임 수 (dev에서 정함)
     "smoke_near": 0.5, "smoke_far": 0.75, "smoke_window": 120, "smoke_k": 4,  # 흡연 규칙 (dev에서 정함)
+    # 아래는 3주 차에 더한 선택 항목이다. 기본값은 베이스라인 동작(끔)이라 베이스라인 결과가 바뀌지 않는다.
+    "recent_aid_window": 0,  # 15이면 알림 시각 ±15프레임(5초) 안에 보조기구 연결이 있어야 교통약자 알림 (0: 끔)
+    "smoke_source": "rule",  # 흡연 후보 생성기: rule(손-입 접근 횟수) 또는 learned(트랙의 smoke_score, H6)
+    "smoke_threshold": 0.5,  # learned일 때 알림 기준값 (dev에서 정함)
+    "smoke_min_views": 1,  # 융합 평가에서 흡연 알림에 필요한 시점 수 (2: 2시점 동의 대조군, 카메라 1대 세션은 그대로)
+    "fusion": "time",  # 융합 묶음 기준: time(시각만, 베이스라인) 또는 identity(같은 전역 ID + 시각, 최종 시스템)
 }
 
 
@@ -84,28 +90,45 @@ def make_alarms(clip: dict, rules: dict | None = None) -> list[dict]:
     """process_clip 결과에 규칙 수치를 적용해 알림 목록을 만든다.
 
     알림 하나: {"type": entry|stop|smoking, "track", "frame": 이벤트 시각, "end", "alarm_frame": 알림을 낼 수 있는 시각,
-               "box": 이벤트 시각의 트랙 박스}
+               "box": 이벤트 시각의 트랙 박스, "global_id": 시점 간 전역 ID(H2 연결 결과가 있을 때만)}
     교통약자 알림은 이벤트 시각과 교통약자 확정 시각 중 늦은 쪽에 나간다(확정 전에는 알릴 수 없다).
     """
     rules = {**DEFAULT_RULES, **(rules or {})}
     n_frames = clip["n_frames"]
     alarms = []
     for tid, tr in clip["tracks"].items():
+        extra = {"global_id": tr["global_id"]} if tr.get("global_id") is not None else {}
         confirm = confirm_frame(tr["aid_frames"], rules["min_aid_frames"])
         if confirm is not None:
             candidates = [("stop", s["frame"], s["end"]) for s in tr["stops"]]
             if tr["entry"] is not None:
                 candidates.append(("entry", tr["entry"], tr["entry"]))
+            window = rules["recent_aid_window"]
             for kind, frame, end in candidates:
+                if window and not aid_near(tr["aid_frames"], frame, window):
+                    continue  # 최근 보조기구 조건: 알림 시각 근처에 보조기구가 없으면 알리지 않는다
                 alarms.append({"type": kind, "track": int(tid), "frame": int(frame), "end": int(end),
-                               "alarm_frame": int(max(frame, confirm)), "box": track_box_at(tr, frame).tolist()})
-        # 흡연: 트랙이 보이는 프레임에만 값이 있는 신호를 클립 길이로 펼친 뒤 규칙을 적용한다
-        series = np.full(n_frames, np.nan)
-        for f, v in zip(tr["frames"], tr["hand_mouth"]):
-            if v is not None and 0 <= f < n_frames:
-                series[f] = v
-        for f in alarm_frames(series, rules["smoke_near"], rules["smoke_far"], rules["smoke_window"], rules["smoke_k"]):
+                               "alarm_frame": int(max(frame, confirm)), "box": track_box_at(tr, frame).tolist(),
+                               **extra})
+        for f in smoking_frames(tr, n_frames, rules):
             box = track_box_at(tr, f)
             alarms.append({"type": "smoking", "track": int(tid), "frame": int(f), "end": int(f), "alarm_frame": int(f),
-                           "box": None if box is None else box.tolist()})
+                           "box": None if box is None else box.tolist(), **extra})
     return sorted(alarms, key=lambda a: (a["frame"], a["type"]))
+
+
+def smoking_frames(track: dict, n_frames: int, rules: dict) -> list[int]:
+    """트랙 하나의 흡연 후보 알림 프레임.
+
+    rule: 손-입 신호(트랙이 보이는 프레임에만 값이 있음)를 클립 길이로 펼친 뒤 접근 횟수 규칙을 적용한다.
+    learned: 학습형 판정기(H6)가 트랙 프레임마다 낸 점수(track["smoke_score"])가 기준값 이상이 된 프레임에 알린다.
+             같은 흡연 장면의 중복 알림을 막는 방법은 규칙과 같다(알림 뒤 smoke_window 동안 다시 알리지 않음).
+    """
+    key = "hand_mouth" if rules["smoke_source"] == "rule" else "smoke_score"
+    series = np.full(n_frames, np.nan)
+    for f, v in zip(track["frames"], track[key]):
+        if v is not None and 0 <= f < n_frames:
+            series[f] = v
+    if rules["smoke_source"] == "rule":
+        return alarm_frames(series, rules["smoke_near"], rules["smoke_far"], rules["smoke_window"], rules["smoke_k"])
+    return threshold_alarms(series, rules["smoke_threshold"], rules["smoke_window"])

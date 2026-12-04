@@ -93,3 +93,28 @@ def test_mcnemar_counts_discordant_pairs():
     result = mcnemar(fused, single, ("stop",))
     assert (result["a_only"], result["b_only"]) == (2, 0)
     assert 0 < result["p_value"] <= 1
+
+
+def test_identity_fusion_keeps_other_person_separate():
+    """시각만 묶으면 다른 사람(other)의 알림이 정답 인물의 알림에 가려지고, 전역 ID로 묶으면 따로 센다."""
+    a = {**alarm("entry", 10, "gt", view="CA"), "track": 1, "global_id": 7}
+    b = {**alarm("entry", 12, "other", view="CB"), "track": 4, "global_id": 9}
+    c = {**alarm("entry", 13, "gt", view="CB"), "track": 2, "global_id": 7}
+    assert len(cluster_events([a, b, c])) == 1
+    by_id = cluster_events([a, b, c], by_identity=True)
+    assert sorted(len(x["members"]) for x in by_id) == [1, 2]
+    gt = cluster_events([{"type": "entry", "frame": 11, "end": 11}])
+    unit = match_unit(gt, by_id, negative=None)["entry"]
+    assert (unit["tp"], unit["fp"], unit["fp_other"]) == (1, 1, 1)
+    # 전역 ID가 없으면 (시점, 트랙)이 다르므로 묶이지 않는다
+    assert len(cluster_events([alarm("stop", 5, "gt"), alarm("stop", 6, "gt", view="CB")], by_identity=True)) == 2
+
+
+def test_view_agreement_keeps_only_smoking_seen_by_two_views():
+    from msevents.event_eval import require_view_agreement
+
+    alarms = [alarm("smoking", 100, "gt", view="CA"), alarm("smoking", 104, "gt", view="CB"),
+              alarm("smoking", 300, "unknown", view="CA"), alarm("smoking", 310, "unknown", view="CB"),
+              alarm("stop", 50, "gt", view="CA")]
+    kept = require_view_agreement(alarms, "smoking", 2)
+    assert [(a["type"], a["frame"]) for a in kept] == [("smoking", 100), ("smoking", 104), ("stop", 50)]

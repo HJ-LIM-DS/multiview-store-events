@@ -39,3 +39,25 @@ def test_confirm_frame():
     assert confirm_frame([5, 1, 9], 2) == 5
     assert confirm_frame([5], 2) is None
     assert confirm_frame([], 0) == -1  # 게이트를 끈 비교 실험
+
+
+def test_aid_near_checks_window_around_alarm():
+    from msevents.mobility import aid_near
+
+    frames = [10, 11, 40]
+    assert aid_near(frames, 25, 15) and aid_near(frames, 55, 15)
+    assert not aid_near(frames, 26 + 30, 15)  # 56: 40 + 15 = 55 밖
+    assert not aid_near([], 5, 15)
+
+
+def test_recent_aid_window_blocks_alarm_after_id_switch():
+    """확정된 트랙이라도 알림 시각 근처에 보조기구가 없으면(추적 ID가 미는 사람으로 바뀐 경우) 알리지 않는다."""
+    from msevents.pipeline import make_alarms
+
+    track = {"frames": list(range(100)), "boxes": [[0, 0, 10, 20]] * 100, "hand_mouth": [None] * 100,
+             "aid_frames": list(range(12)),  # 0~11프레임에만 휠체어가 붙음 (그 뒤 ID가 바뀜)
+             "stops": [{"frame": 5, "end": 25}, {"frame": 60, "end": 80}], "entry": None}
+    clip = {"n_frames": 100, "tracks": {1: track}}
+    base = {"min_aid_frames": 9}
+    assert [a["frame"] for a in make_alarms(clip, base)] == [5, 60]
+    assert [a["frame"] for a in make_alarms(clip, {**base, "recent_aid_window": 15})] == [5]
