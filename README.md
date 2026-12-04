@@ -25,6 +25,19 @@ uv run python scripts/render_demo.py --pred dev_base --session <세션> --rules 
 
 평가 정의와 가설은 [docs/preregistration.md](docs/preregistration.md)에 test 평가 전에 등록합니다.
 
+## 결과 (MVP 베이스라인, test 1회)
+
+test는 공식 Validation(세션 49개)이고, 사전 등록한 고정 시스템으로 한 번만 평가했습니다. 세부 수치와 신뢰구간, 관찰은 [docs/results.md](docs/results.md)에 있습니다.
+
+| 단위 | 교통약자 입장 재현율 | 흡연 재현율 | 흡연 시간당 오경보 |
+|---|---|---|---|
+| 카메라 1대 (평균) | 0.333 | 0.826 | 5.55 |
+| 가장 좋은 카메라 1대 | 0.500 | 0.853 | 0.00 |
+| 다중 시점 융합 | 0.688 | 0.882 | 24.2 |
+
+- 일반인을 교통약자로 확정한 트랙은 0건입니다.
+- 단순 OR 융합은 놓치는 이벤트를 줄이지만 흡연 오경보를 크게 늘립니다. 이 오경보를 줄이는 것이 다음 단계(VLM 2차 검증)의 목표입니다.
+
 ## 데이터 출처
 
 AI Hub [실내(편의점, 매장) 사람 이상행동 데이터](https://www.aihub.or.kr/aihubdata/data/view.do?currMenu=115&topMenu=100&aihubDataSe=data&dataSetSn=71550) 중 흡연, 이동약자 데이터를 사용합니다. 원본 영상과 라벨은 이 저장소에 포함하지 않습니다.

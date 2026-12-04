@@ -5,7 +5,8 @@
 - 알림이 나가면 그 시점 위에 3초 동안 띠를 띄우고, 아래 줄에 세션 단위(융합) 알림 기록을 쌓는다.
 v0은 화면 글자를 영어로 쓴다(OpenCV 기본 글꼴은 한글을 못 그린다). 최종 데모에서 한국어 자막을 넣는다.
 
-실행: uv run python scripts/render_demo.py --pred dev_gtaid --session BU_DYB_10-13_10-45-53 --rules configs/rules/mvp.yaml
+실행: uv run python scripts/render_demo.py --pred dev_base --session BU_DYA_07-19_14-42-10 --rules configs/rules/mvp.yaml
+      (정답 보조기구 입력이면 --pred dev_gtaid --rules configs/rules/mvp_gtaid.yaml)
 출력: WORK_DIR/demo/<session>_<pred>.mp4
 """
 
