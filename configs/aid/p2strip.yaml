@@ -1,0 +1,23 @@
+# H1 조건 "둘 다": P2(stride 4) 탐지 층 + strip pooling 문맥 블록. 최종 시스템 탐지기로 미리 고정한 조건이다.
+# (단, dev 휠체어·목발 mAP50-95가 원래 구조 3회 평균보다 0.02 넘게 낮으면 원래 구조를 쓴다. preregistration.md 7장)
+# 모델 구조 외의 값(데이터, 입력 960, 배치 12, 에폭, 시드)은 baseline.yaml과 같다.
+name: aid_p2strip_s960
+model: configs/aid/models/yolo26s-p2-strip.yaml
+weights: yolo26s.pt
+# 사전학습 가중치 대응표 [새 층 시작, 새 층 끝, 원래 층 시작]. 표에 없는 층(17~22 P2 경로, 29~32 블록)은 무작위 초기값.
+# Detect 갈래: 새 0번(P2)은 대응 없음, 새 1~3번(P3~P5) <- 원래 0~2번
+transfer:
+  layers: [[0, 16, 0], [23, 28, 17], [33, 33, 23]]
+  detect_layer: 33
+  detect_branches: {1: 0, 2: 1, 3: 2}
+dataset: aids_v2
+train:
+  imgsz: 960
+  epochs: 60
+  # 배치 8: P2 층(stride 4) 때문에 배치 12에서는 GPU 메모리가 13GB로 12GB를 넘어 시스템 메모리로 넘치고 약 6배 느려졌다.
+  # Ultralytics는 기울기를 모아 실효 배치를 64(nbs)에 맞추므로(배치 8 x 8번), 원래 구조의 실효 배치 60과 거의 같다.
+  batch: 8
+  patience: 20
+  workers: 8
+  seed: 0
+  deterministic: true

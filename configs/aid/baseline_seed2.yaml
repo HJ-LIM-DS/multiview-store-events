@@ -1,0 +1,13 @@
+# H1 시드 반복: baseline.yaml과 시드만 다르다(2). 원래 구조의 시드 간 편차를 "잡음 수준"으로 쓴다(preregistration.md 7장).
+name: aid_base_s960_seed2
+model: yolo26s.yaml
+weights: yolo26s.pt
+dataset: aids_v2
+train:
+  imgsz: 960
+  epochs: 60
+  batch: 12
+  patience: 20
+  workers: 8
+  seed: 2
+  deterministic: true

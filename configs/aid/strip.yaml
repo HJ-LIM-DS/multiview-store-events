@@ -1,0 +1,17 @@
+# H1 조건 "블록만": P3~P5 출력에 strip pooling 문맥 블록. 나머지 값은 baseline.yaml과 같다.
+name: aid_strip_s960
+model: configs/aid/models/yolo26s-strip.yaml
+weights: yolo26s.pt
+# 사전학습 가중치 대응표 [새 층 시작, 새 층 끝, 원래 층 시작]. 23~25(블록)는 무작위 초기값(gamma=0이라 시작은 항등).
+transfer:
+  layers: [[0, 22, 0], [26, 26, 23]]
+  detect_layer: 26
+dataset: aids_v2
+train:
+  imgsz: 960
+  epochs: 60
+  batch: 12
+  patience: 20
+  workers: 8
+  seed: 0
+  deterministic: true

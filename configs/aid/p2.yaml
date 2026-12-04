@@ -1,0 +1,20 @@
+# H1 조건 "P2만": Ultralytics 내장 yolo26-p2 구조(s 크기). 나머지 값은 baseline.yaml과 같다.
+name: aid_p2_s960
+model: yolo26s-p2.yaml
+weights: yolo26s.pt
+# 사전학습 가중치 대응표 [새 층 시작, 새 층 끝, 원래 층 시작]. 17~22(P2 경로, P3 재계산)는 무작위 초기값.
+transfer:
+  layers: [[0, 16, 0], [23, 28, 17], [29, 29, 23]]
+  detect_layer: 29
+  detect_branches: {1: 0, 2: 1, 3: 2}
+dataset: aids_v2
+train:
+  imgsz: 960
+  epochs: 60
+  # 배치 8: P2 층(stride 4) 때문에 배치 12에서는 GPU 메모리가 13GB로 12GB를 넘어 시스템 메모리로 넘치고 약 6배 느려졌다.
+  # Ultralytics는 기울기를 모아 실효 배치를 64(nbs)에 맞추므로(배치 8 x 8번), 원래 구조의 실효 배치 60과 거의 같다.
+  batch: 8
+  patience: 20
+  workers: 8
+  seed: 0
+  deterministic: true

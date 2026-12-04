@@ -15,19 +15,56 @@ import os
 from pathlib import Path
 
 import pandas as pd
+import torch
 import yaml
 from ultralytics import YOLO
+from ultralytics.nn.tasks import load_checkpoint
 
+from msevents.aid_models import expand_layer_map, register_ultralytics_modules, transfer_state
 from msevents.config import REPO_ROOT, load_paths
 from msevents.yolo_wandb import RUN_ID_FILE, WandbLogger
+
+# 구조 yaml에 적힌 직접 만든 층(StripPool)을 Ultralytics가 찾을 수 있게 등록한다. 학습을 재개할 때도 필요하다.
+register_ultralytics_modules()
+TRANSFER_FILE = "transfer.json"  # 사전학습 가중치를 몇 개 옮겼는지 기록하는 파일 (학습 폴더 안)
+
+
+def build_model(model_def: str, weights_path: Path, cfg: dict) -> tuple[YOLO, dict]:
+    """구조 정의로 모델을 만들고 사전학습 가중치를 옮긴다. (모델, 옮긴 개수 기록)을 돌려준다.
+
+    - 설정에 transfer가 없으면 Ultralytics 기본 방식(이름과 모양이 같은 텐서만)으로 옮긴다. 원래 구조, 고해상도 조건.
+    - transfer가 있으면 설정의 대응표(새 층 번호 -> 원래 층 번호)로 옮긴다. 층을 끼워 넣은 조건(P2, 블록).
+      자세한 이유는 msevents.aid_models 설명 참고.
+    """
+    # 새로 생긴 층의 무작위 초기값도 시드로 고정한다. 학습기는 이 모델의 텐서를 전부 넘겨받으므로,
+    # 여기서 고정하지 않으면 같은 시드로 다시 돌려도 새 층의 시작값이 달라진다.
+    torch.manual_seed(int(cfg["train"].get("seed", 0)))
+    model = YOLO(model_def)
+    fresh = {k: v.clone() for k, v in model.model.state_dict().items()}
+    model.load(str(weights_path))  # 체크포인트 정보를 모델 객체에 기록하고, 기본 방식으로 한 번 옮긴다
+    pretrained, _ = load_checkpoint(str(weights_path))
+    old_state = pretrained.float().state_dict()
+    transfer = cfg.get("transfer")
+    if not transfer:  # 기본 방식: 이름과 모양이 같은 텐서의 개수를 센다
+        moved = sum(int(k in old_state and old_state[k].shape == v.shape) for k, v in fresh.items())
+        return model, {"method": "ultralytics_default", "total": len(fresh), "transferred": moved}
+    branch_map = {int(k): int(v) for k, v in transfer.get("detect_branches", {}).items()} or None
+    merged, stats = transfer_state(fresh, old_state, expand_layer_map(transfer["layers"]),
+                                   transfer.get("detect_layer"), branch_map)
+    model.model.load_state_dict(merged)  # 기본 방식으로 옮긴 값은 버리고, 대응표로 옮긴 값만 남긴다
+    return model, {"method": "layer_map", **stats}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="예: configs/aid/baseline.yaml")
-    parser.add_argument("--smoke", action="store_true", help="코드 점검용: 1에폭, 학습 데이터 2%%, W&B 오프라인")
+    parser.add_argument("--smoke", action="store_true", help="코드 점검용: 1에폭, 학습 데이터 일부, W&B 오프라인")
+    parser.add_argument("--smoke-fraction", type=float, default=0.02,
+                        help="--smoke 에서 쓸 학습 데이터 비율 (GPU 메모리·속도를 미리 잴 때는 0.1 정도)")
     parser.add_argument("--resume", action="store_true",
                         help="멈춘 학습을 같은 폴더의 last.pt에서 이어서 한다 (W&B도 같은 실행에 이어서 기록)")
+    parser.add_argument("--eval-only", action="store_true",
+                        help="학습은 끝났는데 마지막 best.pt 평가에서 멈춘 경우, 평가만 다시 한다")
     args = parser.parse_args()
 
     config_path = (REPO_ROOT / args.config).resolve() if not Path(args.config).is_absolute() else Path(args.config)
@@ -35,7 +72,7 @@ def main() -> None:
     if args.smoke:  # 긴 학습을 띄우기 전에 데이터 읽기, 콜백, 평가, 기록까지 한 바퀴 돌려 본다
         os.environ["WANDB_MODE"] = "offline"
         cfg["name"] += "_smoke"
-        cfg["train"].update(epochs=1, fraction=0.02)
+        cfg["train"].update(epochs=1, fraction=args.smoke_fraction, exist_ok=True)
     paths = load_paths()
     dataset_dir = paths.datasets / cfg["dataset"]
     data_yaml = dataset_dir / "data.yaml"
@@ -51,25 +88,33 @@ def main() -> None:
 
     dataset_info = json.loads((dataset_dir / "info.json").read_text(encoding="utf-8"))
     extra_config = {"config_file": args.config, "dataset": cfg["dataset"], "dataset_info": dataset_info}
-    if args.resume:
+    run_dir = paths.runs / "aid" / cfg["name"]
+    id_file = run_dir / RUN_ID_FILE
+    run_id = id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else None
+    if args.eval_only:
+        from msevents.experiment import init_run
+
+        save_dir, wandb_run = run_dir, init_run("aid_train", name=cfg["name"], config=extra_config, run_id=run_id)
+    elif args.resume:
         # 학습은 에폭이 끝날 때마다 last.pt에 가중치·옵티마이저 상태·에폭 번호를 저장한다.
         # Ultralytics의 resume은 그 파일에 들어 있는 학습 인자(출력 폴더 포함)를 그대로 되살려 이어서 돈다.
-        run_dir = paths.runs / "aid" / cfg["name"]
-        id_file = run_dir / RUN_ID_FILE
-        run_id = id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else None
         model = YOLO(str(run_dir / "weights" / "last.pt"))
         logger = WandbLogger("aid_train", name=cfg["name"], extra_config=extra_config, run_id=run_id)
         logger.attach(model)
         model.train(resume=True)
+        save_dir, wandb_run = Path(model.trainer.save_dir), logger.run
     else:
-        model = YOLO(model_def)
-        model.load(str(paths.weights / cfg["weights"]))  # 이름이 같고 모양이 같은 층만 사전학습 가중치를 옮긴다
+        model, transfer_stats = build_model(model_def, paths.weights / cfg["weights"], cfg)
+        print(f"사전학습 가중치 옮김: {transfer_stats}")
+        extra_config["transfer"] = transfer_stats
         logger = WandbLogger("aid_train", name=cfg["name"], extra_config=extra_config)
         logger.attach(model)
+        model.add_callback("on_pretrain_routine_start", lambda trainer: (Path(trainer.save_dir) / TRANSFER_FILE)
+                           .write_text(json.dumps(transfer_stats, indent=1), encoding="utf-8"))
         model.train(data=str(data_yaml), project=str(paths.runs / "aid"), name=cfg["name"], **cfg["train"])
+        save_dir, wandb_run = Path(model.trainer.save_dir), logger.run
 
     # 학습이 끝나면 가장 좋았던 가중치(best.pt)로 dev를 다시 평가해 클래스별 지표를 남긴다.
-    save_dir = Path(model.trainer.save_dir)
     best = YOLO(str(save_dir / "weights" / "best.pt"))
     metrics = best.val(data=str(data_yaml), split="val", imgsz=cfg["train"]["imgsz"], batch=16,
                        project=str(save_dir), name="val_best", plots=False, verbose=False)
@@ -84,7 +129,7 @@ def main() -> None:
 
     import wandb
 
-    run = logger.run
+    run = wandb_run
     run.log({"val_per_class": wandb.Table(dataframe=table)})
     run.summary.update({f"best/AP50/{r['class']}": r["AP50"] for r in rows})
     run.summary.update({"best/mAP50": float(metrics.box.map50), "best/mAP50-95": float(metrics.box.map)})

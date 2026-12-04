@@ -1,0 +1,16 @@
+# H1 조건 "같은 연산량의 고해상도": 원래 구조(yolo26s) 그대로, 입력만 1056으로 키운다.
+# 1056은 "둘 다" 조건(P2 + 블록)의 960 입력 연산량과 같아지는 크기다(32의 배수로 반올림).
+#   GFLOPs(640 입력 기준, torch FlopCounter): 원래 22.78, 둘 다 27.95 -> 960 x sqrt(27.95 / 22.78) = 1063 -> 1056
+# 구조 수정의 이득이 "연산량을 더 쓴 효과"인지 "구조 자체의 효과"인지 가리기 위한 조건이다.
+name: aid_base_s1056
+model: yolo26s.yaml
+weights: yolo26s.pt
+dataset: aids_v2
+train:
+  imgsz: 1056
+  epochs: 60
+  batch: 12
+  patience: 20
+  workers: 8
+  seed: 0
+  deterministic: true
