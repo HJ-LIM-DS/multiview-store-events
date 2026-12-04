@@ -1,0 +1,24 @@
+# H1 보조기구 탐지기 구조 비교 학습 대기열 (preregistration.md 7장, 2026-12-04 등록)
+# 순서: 최종 시스템 탐지기로 미리 고정한 "둘 다"를 먼저 학습해, 그 결과로 판정 파이프라인 작업을 일찍 시작한다.
+# 원래 구조 시드 0은 2주 차 베이스라인(aid_base_s960)이므로 다시 돌리지 않는다.
+# est_epoch_min: 진행 막대 창이 남은 시간을 처음 어림할 때 쓰는 에폭당 분(시험 학습으로 잰 값). 학습이 시작되면 실제 값을 쓴다.
+title: H1 보조기구 탐지기 구조 비교
+runs:
+  - config: configs/aid/p2strip.yaml
+    label: 둘 다(최종)
+    est_epoch_min: 16  # 배치 8 시험 학습: 2.0it/s x 1742반복 + 검증
+  - config: configs/aid/p2.yaml
+    label: P2만
+    est_epoch_min: 15.5
+  - config: configs/aid/strip.yaml
+    label: 블록만
+    est_epoch_min: 11.5
+  - config: configs/aid/highres_s1056.yaml
+    label: 고해상도 1056
+    est_epoch_min: 13.5
+  - config: configs/aid/baseline_seed1.yaml
+    label: 원래 구조 시드1
+    est_epoch_min: 11
+  - config: configs/aid/baseline_seed2.yaml
+    label: 원래 구조 시드2
+    est_epoch_min: 11
