@@ -16,6 +16,7 @@ import argparse
 import json
 import subprocess
 import time
+import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -34,8 +35,15 @@ from msevents.train_monitor import (
 )
 
 GREEN, YELLOW, RED, CYAN, BOLD, RESET = "\x1b[32m", "\x1b[33m", "\x1b[31m", "\x1b[36m", "\x1b[1m", "\x1b[0m"
+MODE_TEXT = {"new": "새로 시작", "--resume": "last.pt에서 이어서", "--eval-only": "마지막 평가만"}
 STATE_TEXT = {"done": f"{GREEN}[완료]{RESET}", "running": f"{CYAN}[진행]{RESET}", "pending": "[대기]",
               "failed": f"{RED}[실패]{RESET}", "stopped": f"{YELLOW}[중단]{RESET}"}
+
+
+def pad(text: str, width: int) -> str:
+    """한글처럼 화면에서 두 칸을 차지하는 글자를 고려해 오른쪽을 공백으로 채운다(열 맞춤)."""
+    used = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+    return text + " " * max(0, width - used)
 
 
 def gpu_status() -> tuple[float | None, float | None, float | None]:
@@ -89,10 +97,10 @@ def render(status: dict, paths, now: float) -> list[str]:
         if st["state"] == "done":
             extra = run_summary(per_run[name])
         elif st["state"] == "running":
-            extra = f"{st.get('mode', '')} {st.get('attempts', 1)}번째 시도"
+            extra = f"{MODE_TEXT.get(st.get('mode'), st.get('mode', ''))}, {st.get('attempts', 1)}번째 시도"
         elif st["state"] == "failed":
             extra = f"종료 코드 {st.get('returncode')} - 로그 logs/train_{name}.log 확인"
-        lines.append(f"{STATE_TEXT.get(st['state'], st['state'])} {name:<22} {m.get('label', ''):<14} {extra}")
+        lines.append(f"{STATE_TEXT.get(st['state'], st['state'])} {name:<22} {pad(m.get('label', ''), 16)} {extra}")
     lines.append("-" * 96)
 
     warnings = []
@@ -103,8 +111,8 @@ def render(status: dict, paths, now: float) -> list[str]:
         lines.append(f"{BOLD}현재 조건: {current}{RESET} ({m.get('label', '')})")
         done_epochs = rows[-1]["epoch"] if rows else 0
         stop_at = early_stop_epoch(rows, m["epochs"], m["patience"])
-        lines.append(f"  에폭      {bar(done_epochs / m['epochs'])} {done_epochs}/{m['epochs']} 끝남"
-                     f"  (지금 최고값이 그대로면 {stop_at}에폭에서 조기 종료)")
+        stop_text = f"지금 최고값이 그대로면 {stop_at}에폭에서 조기 종료" if rows else "아직 끝난 에폭 없음"
+        lines.append(f"  에폭      {bar(done_epochs / m['epochs'])} {done_epochs}/{m['epochs']} 끝남  ({stop_text})")
         if progress is not None:
             phase = "학습" if progress["phase"] == "train" else "검증"
             frac = progress["batch"] / max(progress["n_batches"], 1)
