@@ -50,3 +50,5 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+# 외부 저장소에서 그대로 옮긴 코드는 원본 형태를 유지한다
+extend-exclude = ["src/msevents/third_party"]

@@ -4,6 +4,10 @@
 - --aids gt       : 정답 보조기구 박스를 탐지 결과처럼 쓴다(탐지기가 완벽할 때의 상한선 확인용)
 - --aids <이름>   : WORK_DIR/aid/<이름>/ 의 탐지기 추론 캐시(scripts/cache_aid.py)를 --aid-conf 이상만 쓴다
 
+외형 임베딩(H2, 선택): --emb <이름>을 주면 WORK_DIR/emb/<이름>/ 의 탐지별 임베딩(scripts/cache_embeddings.py)을 읽어
+트랙마다 대표 벡터를 저장한다. 여기에 --relink-sim·--relink-gap을 주면 시점 안 재연결을, --link-sim을 주면
+세션마다 시점 간 전역 ID를 붙인다.
+
 실행: uv run python scripts/run_pipeline.py --split dev --aids gt --name dev_gtaid
 출력: WORK_DIR/pred/<name>/<clip_id>.json + run_info.json
 """
@@ -21,7 +25,7 @@ from tqdm import tqdm
 
 from msevents.config import REPO_ROOT, load_paths
 from msevents.mobility import AID_CLASSES
-from msevents.pipeline import DEFAULT_TRACKER, process_clip
+from msevents.pipeline import DEFAULT_TRACKER, assign_global_ids, process_clip
 from msevents.pose import load_pose_cache
 from msevents.zones import load_zones
 
@@ -55,14 +59,27 @@ def view_zones(zones: dict, row: dict) -> list:
     return zones.get(f"{row['store']}/{row['camera']}", [])
 
 
+def load_embeddings(path, n_detections: int) -> np.ndarray:
+    """탐지별 임베딩 캐시를 읽고 포즈 캐시와 줄 수가 같은지 확인한다."""
+    with np.load(path) as data:
+        emb = data["emb"].astype(np.float32)
+    assert len(emb) == n_detections, f"{path.name}: 임베딩 {len(emb)}줄, 포즈 탐지 {n_detections}줄"
+    return emb
+
+
 def run_one(row: dict, args, paths, zones: dict) -> str:
     pose = load_pose_cache(paths.pose_cache / args.pose / f"{row['clip_id']}.npz")
+    emb, relink = None, None
+    if args.emb:
+        emb = load_embeddings(paths.work_dir / "emb" / args.emb / f"{row['clip_id']}.npz", len(pose["frame"]))
+    if args.relink_sim is not None:
+        relink = {"sim_threshold": args.relink_sim, "max_gap": args.relink_gap}
     if args.aids == "gt":
         ann = json.loads((paths.annotations / f"{row['clip_id']}.json").read_text(encoding="utf-8"))
         aids = gt_aids(ann)
     else:
         aids = model_aids(paths.work_dir / "aid" / args.aids / f"{row['clip_id']}.npz", args.aid_conf)
-    result = process_clip(pose, aids, view_zones(zones, row))
+    result = process_clip(pose, aids, view_zones(zones, row), emb=emb, relink=relink)
     result.update(clip_id=row["clip_id"], scenario=row["scenario"], session=row["session"],
                   store=row["store"], camera=row["camera"])
     out = paths.work_dir / "pred" / args.name / f"{row['clip_id']}.json"
@@ -79,9 +96,16 @@ def main() -> None:
     parser.add_argument("--pose", default="yolo26m-pose_640")
     parser.add_argument("--name", required=True, help="결과 폴더 이름 (WORK_DIR/pred/<name>)")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--emb", default=None, help="WORK_DIR/emb/ 아래 임베딩 캐시 이름 (H2)")
+    parser.add_argument("--relink-sim", type=float, default=None, help="시점 안 재연결 유사도 기준 (주면 재연결)")
+    parser.add_argument("--relink-gap", type=int, default=9, help="재연결로 이어 붙일 최대 공백 (프레임)")
+    parser.add_argument("--link-sim", type=float, default=None, help="시점 간 연결 유사도 기준 (주면 전역 ID)")
+    parser.add_argument("--link-overlap", type=int, default=3, help="시점 간 연결 후보가 함께 보여야 하는 프레임 수")
     args = parser.parse_args()
     if args.split == "test" and not args.allow_test:
         raise SystemExit("test 분할은 사전 등록한 평가에서만 씁니다. 의도한 실행이면 --allow-test 를 붙이세요.")
+    if (args.relink_sim is not None or args.link_sim is not None) and not args.emb:
+        raise SystemExit("--relink-sim, --link-sim 은 --emb 와 함께 씁니다.")
 
     paths = load_paths()
     splits = pd.read_csv(paths.index / "splits.csv")
@@ -92,7 +116,9 @@ def main() -> None:
     out_dir = paths.work_dir / "pred" / args.name
     out_dir.mkdir(parents=True, exist_ok=True)
     info = {"split": args.split, "aids": args.aids, "aid_conf": None if args.aids == "gt" else args.aid_conf,
-            "pose": args.pose, "tracker": DEFAULT_TRACKER, "n_clips": len(todo)}
+            "pose": args.pose, "tracker": DEFAULT_TRACKER, "n_clips": len(todo), "emb": args.emb,
+            "relink": None if args.relink_sim is None else {"sim_threshold": args.relink_sim, "max_gap": args.relink_gap},
+            "link": None if args.link_sim is None else {"sim_threshold": args.link_sim, "min_overlap": args.link_overlap}}
     (out_dir / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
 
     rows = todo.to_dict("records")
@@ -100,6 +126,13 @@ def main() -> None:
         work = partial(run_one, args=args, paths=paths, zones=zones)
         for _ in tqdm(pool.map(work, rows, chunksize=4), total=len(rows), desc=f"pipeline ({args.name})"):
             pass
+    if args.link_sim is not None:  # 시점 간 연결은 세션의 모든 시점 결과가 있어야 하므로 다 돈 뒤에 한다
+        for _, group in todo.groupby("session"):
+            files = [out_dir / f"{c}.json" for c in group["clip_id"]]
+            preds = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+            assign_global_ids(preds, args.link_sim, args.link_overlap)
+            for f, pred in zip(files, preds):
+                f.write_text(json.dumps(pred, separators=(",", ":")), encoding="utf-8")
     print(f"완료: {len(rows)}클립 -> {out_dir}")
 
 

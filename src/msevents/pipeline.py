@@ -18,6 +18,7 @@ from msevents.bytetrack import track_clip
 from msevents.config import REPO_ROOT
 from msevents.events import entry_frame, stop_events
 from msevents.mobility import aid_evidence, aid_near, confirm_frame
+from msevents.reid import link_views, relink_ids, track_means
 from msevents.smoking import alarm_frames, hand_mouth_signal, threshold_alarms
 
 DEFAULT_TRACKER = {"high": 0.5, "low": 0.1, "new_track": 0.6, "match_iou": 0.2, "max_lost": 10}
@@ -45,15 +46,21 @@ def load_rules(path: str | Path | None) -> dict:
     return rules
 
 
-def process_clip(pose: dict, aids: dict | None, zones: list[np.ndarray], tracker: dict | None = None) -> dict:
+def process_clip(pose: dict, aids: dict | None, zones: list[np.ndarray], tracker: dict | None = None,
+                 emb: np.ndarray | None = None, relink: dict | None = None) -> dict:
     """한 클립의 추적·연결·신호·이벤트 후보를 계산한다.
 
     pose: 포즈 캐시 (frame, box, score, kpt, n_frames)
     aids: 보조기구 탐지 (frame, box, cls). 점수 기준은 이미 적용된 상태. None이면 보조기구 없음
     zones: 이 카메라의 출입구 구역 다각형 목록 (없으면 입장 판정 안 함)
+    emb: 포즈 캐시 탐지마다의 외형 임베딩 (탐지 수, D). 있으면 트랙마다 대표 벡터("emb")를 저장한다(시점 간 연결용)
+    relink: {"sim_threshold", "max_gap"}. 주면 추적 뒤 외형 임베딩으로 끊긴 트랙을 잇는다(H2, emb 필요)
     """
     n_frames = int(pose["n_frames"])
     ids = track_clip(pose["frame"], pose["box"], pose["score"], n_frames, **(tracker or DEFAULT_TRACKER))
+    if relink is not None:
+        ids = relink_ids(pose["frame"], ids, emb, relink["sim_threshold"], relink["max_gap"])
+    means = track_means(ids, emb) if emb is not None else {}
     signal = hand_mouth_signal(pose["kpt"])
 
     evidence = {}
@@ -75,7 +82,21 @@ def process_clip(pose: dict, aids: dict | None, zones: list[np.ndarray], tracker
             "stops": stop_events(frames, boxes),
             "entry": entry_frame(frames, boxes, zones),
         }
+        if means:
+            tracks[int(tid)]["emb"] = np.round(means[int(tid)], 4).tolist()
     return {"n_frames": n_frames, "tracks": tracks}
+
+
+def assign_global_ids(clips: list[dict], sim_threshold: float, min_overlap: int = 3) -> None:
+    """같은 세션의 클립 결과들(트랙마다 "emb"가 있어야 함)에 시점 간 전역 ID(tr["global_id"])를 붙인다.
+
+    전역 ID는 알림 중복 제거(융합)와 VLM 크롭 시점 고르기에만 쓴다. 교통약자 확정은 시점별 트랙으로만 한다.
+    """
+    items = [(clip, tr) for clip in clips for tr in clip["tracks"].values()]
+    gids = link_views([{"view": clip["camera"], "frames": tr["frames"], "emb": np.asarray(tr["emb"])}
+                       for clip, tr in items], sim_threshold, min_overlap)
+    for (_, tr), g in zip(items, gids):
+        tr["global_id"] = int(g)
 
 
 def track_box_at(track: dict, frame: int) -> np.ndarray | None:
