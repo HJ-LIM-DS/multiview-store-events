@@ -9,7 +9,9 @@ dataset: aids_v2
 train:
   imgsz: 1056
   epochs: 60
-  batch: 12
+  # 배치 10: 배치 12는 GPU 메모리를 약 10.8GB(화면 표시 포함) 써서 다른 프로그램이 조금만 써도 넘칠 수 있다.
+  # 배치 10이면 기울기 누적이 6번이라 실효 배치가 60으로, 원래 구조(12 x 5번)와 같다.
+  batch: 10
   patience: 20
   workers: 8
   seed: 0
