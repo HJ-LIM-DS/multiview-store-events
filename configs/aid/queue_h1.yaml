@@ -1,24 +1,29 @@
 # H1 보조기구 탐지기 구조 비교 학습 대기열 (preregistration.md 7장, 2026-12-04 등록)
 # 순서: 최종 시스템 탐지기로 미리 고정한 "둘 다"를 먼저 학습해, 그 결과로 판정 파이프라인 작업을 일찍 시작한다.
 # 원래 구조 시드 0은 2주 차 베이스라인(aid_base_s960)이므로 다시 돌리지 않는다.
-# est_epoch_min: 진행 막대 창이 남은 시간을 처음 어림할 때 쓰는 에폭당 분(시험 학습으로 잰 값). 학습이 시작되면 실제 값을 쓴다.
+# est_epoch_min: 진행 막대 창이 남은 시간을 어림할 때 쓰는 에폭당 분. 조건이 에폭을 2개 이상 마치면 실제 값을 쓴다.
+#   학습 도중에 고쳐도 진행 막대 창에 바로 반영된다(실행기는 다시 띄우지 않아도 된다).
+#   주의: 1에폭 시험 학습의 속도로 어림하면 안 된다. Ultralytics의 optimizer=auto는 전체 최적화 단계 수가 1만을 넘으면
+#   MuSGD, 아니면 AdamW를 고르는데, 시험 학습은 AdamW, 60에폭 본 학습은 MuSGD라 본 학습이 훨씬 느리다.
+#   (H1의 모든 조건과 2주 차 베이스라인은 데이터와 에폭이 같아 모두 MuSGD다. 조건 사이 공정성에는 문제가 없다.)
+#   그래서 베이스라인 본 학습의 실제 에폭 시간(중앙값 10.7분)과 "둘 다" 본 학습에서 잰 속도(1.2초/반복)로 어림한다.
 title: H1 보조기구 탐지기 구조 비교
 runs:
   - config: configs/aid/p2strip.yaml
     label: 둘 다(최종)
-    est_epoch_min: 16  # 배치 8 시험 학습: 2.0it/s x 1742반복 + 검증
+    est_epoch_min: 36  # 본 학습 실측 1.2초/반복 x 1742반복 + 검증
   - config: configs/aid/p2.yaml
     label: P2만
-    est_epoch_min: 15.5
+    est_epoch_min: 35  # 블록의 연산량은 작다(GFLOPs 27.52 대 27.95)
   - config: configs/aid/strip.yaml
     label: 블록만
-    est_epoch_min: 11.5
+    est_epoch_min: 11  # 베이스라인 10.7분 + 블록
   - config: configs/aid/highres_s1056.yaml
     label: 고해상도 1056
-    est_epoch_min: 13.5
+    est_epoch_min: 13  # 이미지당 연산 1.21배
   - config: configs/aid/baseline_seed1.yaml
     label: 원래 구조 시드1
-    est_epoch_min: 11
+    est_epoch_min: 10.7
   - config: configs/aid/baseline_seed2.yaml
     label: 원래 구조 시드2
-    est_epoch_min: 11
+    est_epoch_min: 10.7

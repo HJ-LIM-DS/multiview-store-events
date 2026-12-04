@@ -20,7 +20,9 @@ import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from msevents.config import load_paths
+import yaml
+
+from msevents.config import REPO_ROOT, load_paths
 from msevents.train_monitor import (
     bar,
     best_epoch,
@@ -46,6 +48,24 @@ def pad(text: str, width: int) -> str:
     return text + " " * max(0, width - used)
 
 
+def epoch_guesses(queue_file: Path) -> dict[str, float]:
+    """대기열 yaml의 est_epoch_min(에폭당 분)을 조건 이름별로 읽는다.
+
+    실행기는 시작할 때 읽은 값을 상태 파일에 남긴다. 학습 도중에 yaml의 어림값을 고쳐도 창에 바로 반영되도록
+    화면을 그릴 때마다 yaml을 다시 읽는다. 읽지 못하면 빈 표를 돌려주고, 그때는 상태 파일의 값을 쓴다.
+    """
+    try:
+        spec = yaml.safe_load(queue_file.read_text(encoding="utf-8"))
+        out = {}
+        for item in spec["runs"]:
+            cfg = yaml.safe_load((REPO_ROOT / item["config"]).read_text(encoding="utf-8"))
+            if item.get("est_epoch_min"):
+                out[cfg["name"]] = float(item["est_epoch_min"])
+        return out
+    except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError):
+        return {}
+
+
 def gpu_status() -> tuple[float | None, float | None, float | None]:
     """nvidia-smi로 (사용 메모리 GB, 전체 메모리 GB, 사용률 %)를 읽는다. 실패하면 None."""
     try:
@@ -67,7 +87,7 @@ def run_summary(rows: list[dict]) -> str:
             f"{best['epoch']}에폭), {format_duration(hours)}")
 
 
-def render(status: dict, paths, now: float) -> list[str]:
+def render(status: dict, paths, now: float, guesses: dict[str, float]) -> list[str]:
     order, runs, meta = status["order"], status["runs"], status["meta"]
     lines = [f"{BOLD}=== {status['title']} ==={RESET}   {datetime.now():%m-%d %H:%M:%S} 갱신", ""]
 
@@ -76,7 +96,7 @@ def render(status: dict, paths, now: float) -> list[str]:
     per_run = {name: read_results(paths.runs / "aid" / name / "results.csv") for name in order}
     for name in order:
         st, m, rows = runs[name], meta[name], per_run[name]
-        guess = (m.get("est_epoch_min") or 11) * 60
+        guess = (guesses.get(name) or m.get("est_epoch_min") or 11) * 60
         if st["state"] == "done":
             n_done += 1
         elif st["state"] == "running":
@@ -164,12 +184,14 @@ def main() -> None:
     args = parser.parse_args()
 
     paths = load_paths()
-    status_file = paths.runs / "aid" / f"{Path(args.queue).stem}.status.json"
+    queue_file = Path(args.queue) if Path(args.queue).is_absolute() else REPO_ROOT / args.queue
+    status_file = paths.runs / "aid" / f"{queue_file.stem}.status.json"
     print("\x1b[2J", end="")  # 처음 한 번 화면 전체를 지운다
     while True:
         if status_file.is_file():
             try:
-                lines = render(json.loads(status_file.read_text(encoding="utf-8")), paths, time.time())
+                lines = render(json.loads(status_file.read_text(encoding="utf-8")), paths, time.time(),
+                               epoch_guesses(queue_file))
             # 표시 오류(파일을 쓰는 도중 읽음 등)로 창이 꺼지지 않게 한다. 학습과는 무관하다.
             except (OSError, ValueError, KeyError, TypeError, IndexError, ZeroDivisionError) as e:
                 lines = [f"상태를 읽는 중 오류: {e!r}"]
