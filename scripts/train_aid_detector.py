@@ -55,6 +55,30 @@ def build_model(model_def: str, weights_path: Path, cfg: dict) -> tuple[YOLO, di
     return model, {"method": "layer_map", **stats}
 
 
+def keep_resume_weights(trainer) -> None:
+    """이어 학습할 때 last.pt의 가중치를 쓰게 한다.
+
+    build_model의 model.load()가 학습 인자에 pretrained=<사전학습 가중치 경로>를 남기고, 그 값이 last.pt에 저장된다.
+    Ultralytics는 이어 학습할 때 학습 인자를 되살린 뒤 pretrained가 경로이면 그 파일을 다시 읽어 모델을 만든다.
+    그러면 학습한 가중치 대신 COCO 사전학습 가중치(이름이 같은 360/986개만)가 실린 모델로 이어서 학습하게 된다
+    (2026-12-05 재부팅 뒤 이어 학습에서 실제로 일어남: 손실이 처음 학습보다 높게 튐).
+    학습 인자를 되살린 직후·모델을 만들기 전에 불리는 이 콜백에서 pretrained를 True로 바꿔 last.pt 가중치를 쓰게 한다.
+    """
+    trainer.args.pretrained = True
+
+
+def check_resumed_weights(trainer) -> None:
+    """이어 학습 첫 반복 전에, 학습할 모델이 last.pt에서 되살린 EMA 가중치와 같은지 확인한다. 다르면 멈춘다."""
+    if trainer.ema is None:
+        return
+    ema = trainer.ema.ema.state_dict()
+    worst = max(float((v.float() - ema[k].float().to(v.device)).abs().max())
+                for k, v in trainer.model.state_dict().items() if k in ema and v.is_floating_point())
+    print(f"이어 학습 가중치 확인: 학습 모델과 저장된 EMA의 최대 차이 {worst:.2e}", flush=True)
+    if worst > 1e-2:
+        raise SystemExit("이어 학습 모델이 last.pt 가중치와 다릅니다. 학습을 멈춥니다(체크포인트는 그대로).")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="예: configs/aid/baseline.yaml")
@@ -101,6 +125,8 @@ def main() -> None:
         model = YOLO(str(run_dir / "weights" / "last.pt"))
         logger = WandbLogger("aid_train", name=cfg["name"], extra_config=extra_config, run_id=run_id)
         logger.attach(model)
+        model.add_callback("on_pretrain_routine_start", keep_resume_weights)
+        model.add_callback("on_train_start", check_resumed_weights)
         model.train(resume=True)
         save_dir, wandb_run = Path(model.trainer.save_dir), logger.run
     else:
