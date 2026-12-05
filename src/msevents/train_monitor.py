@@ -89,17 +89,24 @@ def _num(value: str) -> float:
 
 
 def read_results(path: Path) -> list[dict]:
-    """Ultralytics results.csv를 에폭별 dict 목록으로 읽는다. epoch_s는 그 에폭 하나에 걸린 시간(초)."""
+    """Ultralytics results.csv를 에폭별 dict 목록으로 읽는다. epoch_s는 그 에폭 하나에 걸린 시간(초).
+
+    time 열은 학습 시작부터의 누적 시간인데, 이어 학습(--resume)하면 Ultralytics가 0부터 다시 센다.
+    값이 앞 줄보다 작아지면 이어 학습으로 보고, 그때까지의 시간을 더해 누적 시간(time_s)을 이어 붙인다.
+    """
     if not path.is_file():
         return []
     with path.open(encoding="utf-8") as f:
         rows = [{k.strip(): v for k, v in r.items()} for r in csv.DictReader(f)]
-    out, prev_time = [], 0.0
+    out, prev_time, offset = [], 0.0, 0.0
     for r in rows:
         total = _num(r.get("time"))
+        if total < prev_time:  # 이어 학습: 시간이 0부터 다시 시작했다
+            offset += prev_time
+            prev_time = 0.0
         out.append({
             "epoch": int(_num(r.get("epoch"))),
-            "time_s": total,
+            "time_s": offset + total,
             "epoch_s": total - prev_time,
             "box_loss": _num(r.get("train/box_loss")),
             "cls_loss": _num(r.get("train/cls_loss")),

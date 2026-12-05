@@ -49,6 +49,14 @@ def test_read_results_epoch_time_and_early_stop(tmp_path):
     assert run_remaining_s(rows, None, 60, epoch_s_guess=999, warmup_epochs=1) == 57 * 600
 
 
+def test_read_results_continues_time_after_resume(tmp_path):
+    csv = tmp_path / "results.csv"
+    csv.write_text("epoch,time\n1,900\n2,1500\n3,960\n4,1560\n", encoding="utf-8")  # 3에폭에서 이어 학습
+    rows = read_results(csv)
+    assert [r["epoch_s"] for r in rows] == [900, 600, 960, 600]
+    assert [r["time_s"] for r in rows] == [900, 1500, 2460, 3060]
+
+
 def test_remaining_counts_partial_epoch():
     rows = [{"epoch": 1, "epoch_s": 900.0}, {"epoch": 2, "epoch_s": 800.0}, {"epoch": 3, "epoch_s": 700.0},
             {"epoch": 4, "epoch_s": 600.0}]
