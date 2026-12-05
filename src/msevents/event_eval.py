@@ -244,6 +244,31 @@ def bootstrap_ci(units: list[dict], groups: list[str], kind: str, metric: str, n
     return float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))
 
 
+def bootstrap_diff_ci(units_a: list[dict], units_b: list[dict], groups: list[str], kind: str, metric: str,
+                      n_boot: int = 2000, seed: int = 0) -> tuple[float, float, float]:
+    """같은 평가 단위로 잰 두 시스템(A, B)의 지표 차이(A - B)와 세션 부트스트랩 95% 신뢰구간 (차이, 아래, 위).
+
+    두 단위 목록은 같은 순서(같은 세션·시점)여야 한다. 한 번 뽑은 세션을 두 시스템에 똑같이 쓰는 짝 부트스트랩이라,
+    세션마다 난이도가 다른 데서 오는 흔들림이 차이에서 빠진다(H5 검증 전후 비교).
+    """
+    assert len(units_a) == len(units_b) == len(groups)
+    rng = np.random.default_rng(seed)
+    by_group: dict[str, list[int]] = {}
+    for i, g in enumerate(groups):
+        by_group.setdefault(g, []).append(i)
+    keys = sorted(by_group)
+    diff = summarize(units_a, kind)[metric] - summarize(units_b, kind)[metric]
+    values = []
+    for _ in range(n_boot):
+        idx = [i for k in rng.choice(keys, size=len(keys), replace=True) for i in by_group[k]]
+        v = summarize([units_a[i] for i in idx], kind)[metric] - summarize([units_b[i] for i in idx], kind)[metric]
+        if not np.isnan(v):
+            values.append(v)
+    if not values:
+        return float(diff), float("nan"), float("nan")
+    return float(diff), float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))
+
+
 def require_view_agreement(alarms: list[dict], kind: str, min_views: int, tol: int = MATCH_TOL) -> list[dict]:
     """kind 알림 가운데, 자기 시각 ±tol 프레임 안에 자기를 포함해 min_views개 이상 시점의 같은 종류 알림이 있는 것만 남긴다.
 

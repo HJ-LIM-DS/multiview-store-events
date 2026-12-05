@@ -32,6 +32,8 @@ DEFAULT_RULES = {
     "smoke_threshold": 0.5,  # learned일 때 알림 기준값 (dev에서 정함)
     "smoke_min_views": 1,  # 융합 평가에서 흡연 알림에 필요한 시점 수 (2: 2시점 동의 대조군, 카메라 1대 세션은 그대로)
     "fusion": "time",  # 융합 묶음 기준: time(시각만, 베이스라인) 또는 identity(같은 전역 ID + 시각, 최종 시스템)
+    # 흡연 후보 검증(H5): 값이 있으면 트랙의 검증 점수(tr["verify"][프레임])가 이 값 미만인 흡연 후보를 지운다(None: 끔)
+    "verify_threshold": None,
 }
 
 
@@ -132,10 +134,20 @@ def make_alarms(clip: dict, rules: dict | None = None) -> list[dict]:
                                "alarm_frame": int(max(frame, confirm)), "box": track_box_at(tr, frame).tolist(),
                                **extra})
         for f in smoking_frames(tr, n_frames, rules):
+            if rules["verify_threshold"] is not None and verify_score(tr, f) < rules["verify_threshold"]:
+                continue  # 검증기가 흡연이 아니라고 본 후보
             box = track_box_at(tr, f)
             alarms.append({"type": "smoking", "track": int(tid), "frame": int(f), "end": int(f), "alarm_frame": int(f),
                            "box": None if box is None else box.tolist(), **extra})
     return sorted(alarms, key=lambda a: (a["frame"], a["type"]))
+
+
+def verify_score(track: dict, frame: int) -> float:
+    """흡연 후보의 검증 점수(msevents.verify.attach_verify_scores로 붙인 값). 없으면 검증을 빠뜨린 것이라 멈춘다."""
+    try:
+        return track["verify"][frame]
+    except KeyError:
+        raise KeyError(f"{frame}번 프레임 흡연 후보의 검증 점수가 없다 (후보 규칙 수치가 점수를 만들 때와 같은지 확인)") from None
 
 
 def smoking_frames(track: dict, n_frames: int, rules: dict) -> list[int]:
