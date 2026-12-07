@@ -7,7 +7,8 @@ train:
   imgsz: 960
   epochs: 60
   batch: 12
-  patience: 20
+  # dev mAP50-95가 5에폭 동안 나아지지 않으면 멈춘다 (2026-12-05에 20에서 바꿈, preregistration.md 7.1·8장)
+  patience: 5
   workers: 8
   seed: 2
   deterministic: true

@@ -1,0 +1,14 @@
+# 보조기구 탐지기 (aid_p2strip_s960, INT8 보정)
+# 입력: RGB uint8 NCHW (정규화는 엔진 안에서). 엔진은 serving/build_engines.sh 로 만든다.
+# 동적 배칭 켬(H7): 모델이 바쁜 동안 큐에 쌓인 요청을 한 번에 묶어 실행한다. 일부러 기다리지는 않는다.
+name: "aid_int8"
+platform: "tensorrt_plan"
+max_batch_size: 16
+input [
+  { name: "images" data_type: TYPE_UINT8 dims: [3, 544, 960] }
+]
+output [
+  { name: "output0" data_type: TYPE_FP32 dims: [300, 6] }
+]
+instance_group [ { kind: KIND_GPU count: 1 } ]
+dynamic_batching { }

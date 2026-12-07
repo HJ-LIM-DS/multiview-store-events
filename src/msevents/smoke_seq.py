@@ -101,6 +101,8 @@ def attach_scores(preds: list[dict], clip_id: np.ndarray, track: np.ndarray, tra
 
     clip_id·track은 smoke_seq 파일의 트랙별 값, track_index·frame·score는 점수 목록이다.
     추적 설정이 같아 트랙 번호가 같다. 점수가 붙은 트랙 프레임의 비율을 돌려준다(1.0이어야 정상).
+    재연결한 결과는 트랙마다 재연결 전 트랙 번호 목록(tr["parts"])이 있다. 이어진 트랙들은 시간이 겹치지 않으므로
+    각 트랙의 점수를 프레임 기준으로 합쳐 붙인다.
     """
     lookup: dict[tuple[str, int], dict[int, float]] = {}
     for i, f, s in zip(track_index.tolist(), frame.tolist(), score.tolist()):
@@ -108,7 +110,9 @@ def attach_scores(preds: list[dict], clip_id: np.ndarray, track: np.ndarray, tra
     n = hit = 0
     for pred in preds:
         for tid, tr in pred["tracks"].items():
-            m = lookup.get((pred["clip_id"], int(tid)), {})
+            m = {}
+            for part in tr.get("parts", [int(tid)]):
+                m.update(lookup.get((pred["clip_id"], int(part)), {}))
             tr["smoke_score"] = [m.get(f) for f in tr["frames"]]
             n += len(tr["frames"])
             hit += sum(v is not None for v in tr["smoke_score"])

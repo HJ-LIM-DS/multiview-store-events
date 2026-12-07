@@ -1,0 +1,13 @@
+# 보조기구 탐지기 (aid_p2strip_s960, INT8 보정)
+# 입력: RGB uint8 NCHW (정규화는 엔진 안에서). 엔진은 serving/build_engines.sh 로 만든다.
+# 동적 배칭 끔(H7 비교용): 요청마다 따로 실행한다. 서버를 --model-config-name=nobatch --disable-auto-complete-config 로 띄우면 이 파일을 쓴다(뒤 옵션이 없으면 Triton이 기본 동적 배칭을 켠다).
+name: "aid_int8"
+platform: "tensorrt_plan"
+max_batch_size: 16
+input [
+  { name: "images" data_type: TYPE_UINT8 dims: [3, 544, 960] }
+]
+output [
+  { name: "output0" data_type: TYPE_FP32 dims: [300, 6] }
+]
+instance_group [ { kind: KIND_GPU count: 1 } ]

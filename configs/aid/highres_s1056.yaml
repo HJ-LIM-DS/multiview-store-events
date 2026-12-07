@@ -12,7 +12,8 @@ train:
   # 배치 10: 배치 12는 GPU 메모리를 약 10.8GB(화면 표시 포함) 써서 다른 프로그램이 조금만 써도 넘칠 수 있다.
   # 배치 10이면 기울기 누적이 6번이라 실효 배치가 60으로, 원래 구조(12 x 5번)와 같다.
   batch: 10
-  patience: 20
+  # dev mAP50-95가 5에폭 동안 나아지지 않으면 멈춘다 (2026-12-05에 20에서 바꿈, preregistration.md 7.1·8장)
+  patience: 5
   workers: 8
   seed: 0
   deterministic: true

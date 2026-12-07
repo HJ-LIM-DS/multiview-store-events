@@ -1,0 +1,66 @@
+{
+ "note": "aids_v2 val(dev) mAP: scripts/eval_aid_triton.py, 처리량: serving/bench_trtexec.sh (배치 8, 30초)",
+ "map": {
+  "torch": {
+   "model": "torch",
+   "images": 2006,
+   "per_class": {
+    "wheelchair": {
+     "AP50": 0.993315345472703,
+     "AP50-95": 0.869431430281957
+    },
+    "crutches": {
+     "AP50": 0.8900619310128026,
+     "AP50-95": 0.5727826121856502
+    }
+   },
+   "map50_95_wheelchair_crutches": 0.7211070212338035
+  },
+  "aid": {
+   "model": "aid",
+   "images": 2006,
+   "per_class": {
+    "wheelchair": {
+     "AP50": 0.9933128387670441,
+     "AP50-95": 0.8691053398708893
+    },
+    "crutches": {
+     "AP50": 0.889573080646564,
+     "AP50-95": 0.5739701983676326
+    }
+   },
+   "map50_95_wheelchair_crutches": 0.721537769119261
+  },
+  "aid_int8": {
+   "model": "aid_int8",
+   "images": 2006,
+   "per_class": {
+    "wheelchair": {
+     "AP50": 0.9927056018666227,
+     "AP50-95": 0.8395204583005764
+    },
+    "crutches": {
+     "AP50": 0.8856632059298485,
+     "AP50-95": 0.5525611719384128
+    }
+   },
+   "map50_95_wheelchair_crutches": 0.6960408151194946
+  }
+ },
+ "throughput": [
+  {
+   "model": "aid",
+   "batch": "8",
+   "throughput_qps": "41.5706",
+   "images_per_s": "332.6",
+   "gpu_compute_mean_ms": "22.954"
+  },
+  {
+   "model": "aid_int8",
+   "batch": "8",
+   "throughput_qps": "61.3751",
+   "images_per_s": "491.0",
+   "gpu_compute_mean_ms": "15.1471"
+  }
+ ]
+}

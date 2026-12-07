@@ -8,6 +8,8 @@
 트랙마다 대표 벡터를 저장한다. 여기에 --relink-sim·--relink-gap을 주면 시점 안 재연결을, --link-sim을 주면
 세션마다 시점 간 전역 ID를 붙인다.
 
+학습형 흡연 점수(H6, 선택): --smoke-model <이름>을 주면 그 모델이 재연결 전 트랙에 낸 점수를 트랙마다 붙인다.
+
 실행: uv run python scripts/run_pipeline.py --split dev --aids gt --name dev_gtaid
 출력: WORK_DIR/pred/<name>/<clip_id>.json + run_info.json
 """
@@ -27,6 +29,7 @@ from msevents.config import REPO_ROOT, load_paths
 from msevents.mobility import AID_CLASSES
 from msevents.pipeline import DEFAULT_TRACKER, assign_global_ids, process_clip
 from msevents.pose import load_pose_cache
+from msevents.smoke_seq import attach_scores
 from msevents.zones import load_zones
 
 
@@ -101,6 +104,7 @@ def main() -> None:
     parser.add_argument("--relink-gap", type=int, default=9, help="재연결로 이어 붙일 최대 공백 (프레임)")
     parser.add_argument("--link-sim", type=float, default=None, help="시점 간 연결 유사도 기준 (주면 전역 ID)")
     parser.add_argument("--link-overlap", type=int, default=3, help="시점 간 연결 후보가 함께 보여야 하는 프레임 수")
+    parser.add_argument("--smoke-model", default=None, help="WORK_DIR/smoke_model/ 아래 학습형 흡연 모델 (점수를 붙임)")
     args = parser.parse_args()
     if args.split == "test" and not args.allow_test:
         raise SystemExit("test 분할은 사전 등록한 평가에서만 씁니다. 의도한 실행이면 --allow-test 를 붙이세요.")
@@ -118,7 +122,8 @@ def main() -> None:
     info = {"split": args.split, "aids": args.aids, "aid_conf": None if args.aids == "gt" else args.aid_conf,
             "pose": args.pose, "tracker": DEFAULT_TRACKER, "n_clips": len(todo), "emb": args.emb,
             "relink": None if args.relink_sim is None else {"sim_threshold": args.relink_sim, "max_gap": args.relink_gap},
-            "link": None if args.link_sim is None else {"sim_threshold": args.link_sim, "min_overlap": args.link_overlap}}
+            "link": None if args.link_sim is None else {"sim_threshold": args.link_sim, "min_overlap": args.link_overlap},
+            "smoke_model": args.smoke_model}
     (out_dir / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
 
     rows = todo.to_dict("records")
@@ -133,7 +138,24 @@ def main() -> None:
             assign_global_ids(preds, args.link_sim, args.link_overlap)
             for f, pred in zip(files, preds):
                 f.write_text(json.dumps(pred, separators=(",", ":")), encoding="utf-8")
+    if args.smoke_model:
+        attach_smoke_model(out_dir, todo["clip_id"].tolist(), paths, args.smoke_model, args.split)
     print(f"완료: {len(rows)}클립 -> {out_dir}")
+
+
+def attach_smoke_model(out_dir, clip_ids: list[str], paths, model: str, split: str) -> None:
+    """학습형 흡연 판정기(H6)가 재연결 전 ByteTrack 트랙에 낸 점수를 결과 트랙에 smoke_score로 붙인다.
+
+    점수 파일은 WORK_DIR/smoke_model/<model>/<split>_scores.npz다(dev는 train_smoke_model.py가 만든다).
+    """
+    data = np.load(paths.work_dir / "smoke_model" / model / f"{split}_scores.npz")
+    files = [out_dir / f"{c}.json" for c in clip_ids]
+    preds = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    coverage = attach_scores(preds, data["clip_id"], data["track"], data["track_index"], data["frame"], data["score"])
+    assert coverage > 0.999, f"점수가 붙지 않은 트랙 프레임이 있다 ({coverage:.4f})"
+    for f, pred in zip(files, preds):
+        f.write_text(json.dumps(pred, separators=(",", ":")), encoding="utf-8")
+    print(f"학습형 흡연 점수 붙임: {model} ({split}), 트랙 프레임 비율 {coverage:.4f}")
 
 
 if __name__ == "__main__":

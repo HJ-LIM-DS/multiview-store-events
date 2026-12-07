@@ -24,6 +24,19 @@ ml = [
     "ultralytics==8.4.75",
     "wandb>=0.19",
 ]
+# 흡연 후보 검증·알림 문장용 VLM(Qwen3-VL-4B, 4bit). `uv sync --extra ml --extra vlm` 으로 설치한다.
+vlm = [
+    "transformers>=4.57,<5",  # Qwen3-VL은 4.57부터, 5.x는 torch 2.6 이상이 필요해 2.5.1과 맞지 않는다
+    "accelerate>=1.0",
+    "bitsandbytes>=0.45",
+]
+# 서빙(Triton): 모델을 ONNX로 내보내고 Triton 서버에 요청을 보내는 쪽. `uv sync --extra ml --extra serve` 로 설치한다.
+# TensorRT 엔진은 Triton과 같은 릴리스의 TensorRT 컨테이너 안에서 만든다(serving/README.md).
+serve = [
+    "onnx>=1.17",
+    "onnxslim>=0.1.50",
+    "tritonclient[grpc]>=2.50",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.6"]

@@ -7,7 +7,10 @@ train:
   imgsz: 960
   epochs: 60
   batch: 12
-  patience: 20
+  # dev mAP50-95가 5에폭 동안 나아지지 않으면 멈춘다 (2026-12-05에 20에서 바꿈, preregistration.md 7.1·8장)
+  # 2026-12-07 다시 학습: 처음 학습은 워밍업 중 떨어진 값 때문에 6에폭에서 멈췄다(aid_base_s960_seed1_warmup_stop).
+  # 지금은 워밍업 3에폭을 조기 종료 계산에서 뺀다(scripts/train_aid_detector.py).
+  patience: 5
   workers: 8
   seed: 1
   deterministic: true

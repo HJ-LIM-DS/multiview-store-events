@@ -42,7 +42,9 @@ def _init(args) -> None:
     """작업 프로세스마다 dev 입력을 한 번만 읽어 둔다."""
     global _RULES
     paths = load_paths()
-    _RULES = load_rules(args.rules)
+    # 선택 조건은 교통약자(확정·입장·정지)만 본다. 격자마다 학습형 흡연 점수를 붙이지 않으므로 흡연은 규칙 판정기로 둔다
+    # (흡연 수치는 선택에 쓰지 않는다).
+    _RULES = {**load_rules(args.rules), "smoke_source": "rule"}
     splits = pd.read_csv(paths.index / "splits.csv")
     clips = pd.read_csv(paths.index / "clips.csv")[["clip_id", "store"]]
     zones = load_zones(REPO_ROOT / "configs" / "zones" / "entrances.json")

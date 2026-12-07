@@ -20,6 +20,7 @@ work/
 *.pt
 *.onnx
 *.engine
+*.plan
 *.mp4
 *.avi
 

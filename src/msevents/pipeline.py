@@ -59,9 +59,10 @@ def process_clip(pose: dict, aids: dict | None, zones: list[np.ndarray], tracker
     relink: {"sim_threshold", "max_gap"}. 주면 추적 뒤 외형 임베딩으로 끊긴 트랙을 잇는다(H2, emb 필요)
     """
     n_frames = int(pose["n_frames"])
-    ids = track_clip(pose["frame"], pose["box"], pose["score"], n_frames, **(tracker or DEFAULT_TRACKER))
+    base_ids = track_clip(pose["frame"], pose["box"], pose["score"], n_frames, **(tracker or DEFAULT_TRACKER))
+    ids = base_ids
     if relink is not None:
-        ids = relink_ids(pose["frame"], ids, emb, relink["sim_threshold"], relink["max_gap"])
+        ids = relink_ids(pose["frame"], base_ids, emb, relink["sim_threshold"], relink["max_gap"])
     means = track_means(ids, emb) if emb is not None else {}
     signal = hand_mouth_signal(pose["kpt"])
 
@@ -86,6 +87,10 @@ def process_clip(pose: dict, aids: dict | None, zones: list[np.ndarray], tracker
         }
         if means:
             tracks[int(tid)]["emb"] = np.round(means[int(tid)], 4).tolist()
+        if relink is not None:
+            # 재연결 전 ByteTrack 트랙 번호들. 학습형 흡연 점수(H6)는 재연결 전 트랙으로 계산했으므로
+            # 이 번호로 점수를 찾아 붙인다(msevents.smoke_seq.attach_scores).
+            tracks[int(tid)]["parts"] = sorted(int(p) for p in np.unique(base_ids[idx]))
     return {"n_frames": n_frames, "tracks": tracks}
 
 

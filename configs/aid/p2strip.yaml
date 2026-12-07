@@ -17,6 +17,7 @@ train:
   # 배치 8: P2 층(stride 4) 때문에 배치 12에서는 GPU 메모리가 13GB로 12GB를 넘어 시스템 메모리로 넘치고 약 6배 느려졌다.
   # Ultralytics는 기울기를 모아 실효 배치를 64(nbs)에 맞추므로(배치 8 x 8번), 원래 구조의 실효 배치 60과 거의 같다.
   batch: 8
+  # 이 조건은 patience 20으로 학습을 마쳤다. results.csv로 계산하면 5였어도 같은 최고 에폭(43)에서 멈춰 best.pt가 같다 (preregistration.md 7.1)
   patience: 20
   workers: 8
   seed: 0

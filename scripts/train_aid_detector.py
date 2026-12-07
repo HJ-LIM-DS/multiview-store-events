@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from ultralytics.nn.tasks import load_checkpoint
 
 from msevents.aid_models import expand_layer_map, register_ultralytics_modules, transfer_state
 from msevents.config import REPO_ROOT, load_paths
+from msevents.train_monitor import early_stop_best, read_results
 from msevents.yolo_wandb import RUN_ID_FILE, WandbLogger
 
 # 구조 yaml에 적힌 직접 만든 층(StripPool)을 Ultralytics가 찾을 수 있게 등록한다. 학습을 재개할 때도 필요하다.
@@ -79,6 +81,42 @@ def check_resumed_weights(trainer) -> None:
         raise SystemExit("이어 학습 모델이 last.pt 가중치와 다릅니다. 학습을 멈춥니다(체크포인트는 그대로).")
 
 
+def warmup_epochs(trainer) -> int:
+    return math.ceil(trainer.args.warmup_epochs)
+
+
+def skip_warmup_in_early_stopping(trainer) -> None:
+    """워밍업 에폭의 dev 값은 조기 종료의 최고값으로 치지 않는다 (에폭마다 조기 종료 판단 직후에 불리는 콜백).
+
+    사전학습 가중치로 시작하면 1에폭 dev 값이 높게 나왔다가 워밍업 동안 떨어진다.
+    Ultralytics 기본 규칙은 이 1에폭 값을 최고로 쳐서, 워밍업 뒤 patience 안에 못 넘으면 학습을 멈춘다
+    (2026-12-07 원래 구조 시드1이 이렇게 6에폭에서 멈췄다). 워밍업 에폭이 끝날 때마다 최고값을 0으로 비워,
+    워밍업 다음 에폭부터 patience를 센다. best.pt는 이와 별개로 모든 에폭 중 최고 에폭이다.
+    """
+    if trainer.epoch + 1 <= warmup_epochs(trainer):
+        trainer.stopper.best_fitness = 0.0  # 0이면 다음 에폭 값이 무엇이든 최고로 잡힌다
+
+
+def restore_early_stopping(trainer) -> None:
+    """이어 학습할 때 조기 종료 기준을 끊기기 전 학습의 최고 에폭(워밍업 제외)으로 되돌린다.
+
+    Ultralytics는 이어 학습할 때 조기 종료 객체를 새로 만들어, 이어 학습의 첫 에폭을 최고 에폭으로 본다.
+    그러면 patience를 끊긴 시점부터 다시 세서, 한 번에 쭉 돌린 학습보다 늦게 멈춘다.
+    results.csv에서 워밍업 뒤 dev mAP50-95(Ultralytics 8.4의 기준)가 가장 높은 에폭을 찾아 넣어,
+    한 번에 돌린 학습과 같은 에폭에서 멈추게 한다.
+    """
+    best = early_stop_best(read_results(Path(trainer.csv)), warmup_epochs(trainer))
+    if best is None:  # 워밍업 중에 끊겼다: 새 조기 종료 객체 그대로 두면 된다
+        return
+    trainer.stopper.best_epoch = best["epoch"]
+    # results.csv 값은 6자리로 반올림되어 있다. 같은 에폭이면 last.pt에 저장된 반올림 없는 최고값을 쓴다.
+    same = trainer.best_fitness and abs(trainer.best_fitness - best["map"]) < 1e-5
+    trainer.stopper.best_fitness = trainer.best_fitness if same else best["map"]
+    print(f"조기 종료 기준 복원: 워밍업 뒤 최고 {best['epoch']}에폭 mAP50-95 {trainer.stopper.best_fitness:.4f}, "
+          f"patience {trainer.args.patience} -> 최고값이 안 바뀌면 {best['epoch'] + trainer.args.patience}에폭 뒤 멈춤",
+          flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="예: configs/aid/baseline.yaml")
@@ -127,7 +165,11 @@ def main() -> None:
         logger.attach(model)
         model.add_callback("on_pretrain_routine_start", keep_resume_weights)
         model.add_callback("on_train_start", check_resumed_weights)
-        model.train(resume=True)
+        model.add_callback("on_train_start", restore_early_stopping)
+        model.add_callback("on_fit_epoch_end", skip_warmup_in_early_stopping)
+        # patience만은 last.pt에 저장된 값 대신 지금 설정 파일 값을 쓴다(Ultralytics 8.4는 이어 학습 때 patience 변경을 허용).
+        # 학습 도중 patience를 바꾼 경우(2026-12-05, 20 -> 5)에도 바뀐 값으로 이어 가기 위해서다.
+        model.train(resume=True, patience=cfg["train"]["patience"])
         save_dir, wandb_run = Path(model.trainer.save_dir), logger.run
     else:
         model, transfer_stats = build_model(model_def, paths.weights / cfg["weights"], cfg)
@@ -137,6 +179,7 @@ def main() -> None:
         logger.attach(model)
         model.add_callback("on_pretrain_routine_start", lambda trainer: (Path(trainer.save_dir) / TRANSFER_FILE)
                            .write_text(json.dumps(transfer_stats, indent=1), encoding="utf-8"))
+        model.add_callback("on_fit_epoch_end", skip_warmup_in_early_stopping)
         model.train(data=str(data_yaml), project=str(paths.runs / "aid"), name=cfg["name"], **cfg["train"])
         save_dir, wandb_run = Path(model.trainer.save_dir), logger.run
 

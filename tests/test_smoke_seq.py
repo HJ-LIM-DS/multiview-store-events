@@ -88,3 +88,13 @@ def test_attach_scores_maps_track_frames_and_reports_coverage():
     assert preds[0]["tracks"]["3"]["smoke_score"] == [0.1, 0.9, None]
     assert preds[1]["tracks"]["3"]["smoke_score"] == [0.5]
     assert np.isclose(cov, 3 / 4)
+
+
+def test_attach_scores_merges_parts_of_relinked_track():
+    # 재연결로 트랙 2(프레임 0~1)와 트랙 7(프레임 4~5)이 트랙 2 하나가 된 경우
+    preds = [{"clip_id": "C_a", "tracks": {"2": {"frames": [0, 1, 4, 5], "parts": [2, 7]}}}]
+    clip_id, track = np.array(["C_a", "C_a"]), np.array([2, 7])
+    cov = attach_scores(preds, clip_id, track, track_index=np.array([0, 0, 1, 1]), frame=np.array([0, 1, 4, 5]),
+                        score=np.array([0.1, 0.2, 0.8, 0.9]))
+    assert preds[0]["tracks"]["2"]["smoke_score"] == [0.1, 0.2, 0.8, 0.9]
+    assert np.isclose(cov, 1.0)

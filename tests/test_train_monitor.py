@@ -4,6 +4,8 @@ import math
 
 from msevents.train_monitor import (
     bar,
+    best_epoch,
+    early_stop_best,
     early_stop_epoch,
     format_duration,
     health_warnings,
@@ -43,10 +45,29 @@ def test_read_results_epoch_time_and_early_stop(tmp_path):
         "1,900,1.2,2.4,0.90,0.60\n2,1500,1.1,0.7,0.92,0.65\n3,2100,1.0,0.6,0.91,0.64\n", encoding="utf-8")
     rows = read_results(csv)
     assert [r["epoch_s"] for r in rows] == [900, 600, 600]
-    assert early_stop_epoch(rows, epochs=60, patience=20) == 22  # 최고 2에폭 + 20
+    assert early_stop_epoch(rows, epochs=60, patience=20, warmup=0) == 22  # 최고 2에폭 + 20
+    assert early_stop_epoch(rows, epochs=60, patience=20) == 60  # 워밍업(1~3에폭)뿐이면 아직 셀 에폭이 없다
     # 남은 시간: 워밍업(1~3에폭)을 뺀 에폭 시간 중앙값. 워밍업 뒤 에폭이 없으면 어림값 x 남은 57에폭
     assert run_remaining_s(rows, None, 60, epoch_s_guess=999) == 57 * 999
     assert run_remaining_s(rows, None, 60, epoch_s_guess=999, warmup_epochs=1) == 57 * 600
+
+
+def test_best_epoch_uses_map50_95_and_first_tie():
+    rows = [{"epoch": 1, "map50": 0.99, "map": 0.70}, {"epoch": 2, "map50": 0.90, "map": 0.72},
+            {"epoch": 3, "map50": 0.95, "map": 0.72}]
+    # mAP50이 높아도 mAP50-95가 낮으면 최고가 아니고, 같은 값이면 앞 에폭이 최고다
+    assert best_epoch(rows)["epoch"] == 2
+    assert early_stop_epoch(rows, epochs=60, patience=5, warmup=0) == 7
+
+
+def test_early_stop_ignores_warmup_peak():
+    # 시드1 실패 사례: 1에폭 값이 높고 워밍업 동안 떨어진 뒤 6에폭까지 못 넘었다
+    maps = [0.635, 0.581, 0.588, 0.591, 0.600, 0.630]
+    rows = [{"epoch": e, "map50": 0.9, "map": m} for e, m in enumerate(maps, start=1)]
+    assert best_epoch(rows)["epoch"] == 1  # best.pt 기준은 모든 에폭
+    assert early_stop_best(rows)["epoch"] == 6  # 조기 종료 기준은 워밍업(1~3에폭) 뒤
+    assert early_stop_epoch(rows, epochs=60, patience=5) == 11
+    assert early_stop_epoch(rows, epochs=60, patience=5, warmup=0) == 6  # 예전 규칙이면 6에폭에서 멈춘다
 
 
 def test_read_results_continues_time_after_resume(tmp_path):

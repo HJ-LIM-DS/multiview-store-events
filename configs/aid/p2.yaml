@@ -14,7 +14,8 @@ train:
   # 배치 8: P2 층(stride 4) 때문에 배치 12에서는 GPU 메모리가 13GB로 12GB를 넘어 시스템 메모리로 넘치고 약 6배 느려졌다.
   # Ultralytics는 기울기를 모아 실효 배치를 64(nbs)에 맞추므로(배치 8 x 8번), 원래 구조의 실효 배치 60과 거의 같다.
   batch: 8
-  patience: 20
+  # dev mAP50-95가 5에폭 동안 나아지지 않으면 멈춘다 (2026-12-05에 20에서 바꿈, preregistration.md 7.1·8장)
+  patience: 5
   workers: 8
   seed: 0
   deterministic: true

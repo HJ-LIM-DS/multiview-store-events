@@ -1,0 +1,28 @@
+{
+ "models": {
+  "osnet": {
+   "map_all": 0.9869132798831043,
+   "map_cross": 0.9861860998088032,
+   "map_reappear": 0.895312573659171,
+   "n_query_all": 5925,
+   "n_query_cross": 5925,
+   "n_query_reappear": 3018,
+   "n_positive_detections": 19244,
+   "n_other_detections": 13388,
+   "crops_per_s": 678.7456375385735
+  },
+  "dinov2": {
+   "map_all": 0.9037755025930726,
+   "map_cross": 0.8986322551854644,
+   "map_reappear": 0.5439160319184704,
+   "n_query_all": 5925,
+   "n_query_cross": 5925,
+   "n_query_reappear": 3018,
+   "n_positive_detections": 19244,
+   "n_other_detections": 13388,
+   "crops_per_s": 933.6528726272119
+  }
+ },
+ "chosen": "osnet",
+ "reason": "전체 mAP가 0.01 이상 높다"
+}

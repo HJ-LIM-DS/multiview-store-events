@@ -118,16 +118,33 @@ def read_results(path: Path) -> list[dict]:
 
 
 def best_epoch(rows: list[dict]) -> dict | None:
-    """Ultralytics가 best.pt를 고르는 기준(0.1 x mAP50 + 0.9 x mAP50-95)이 가장 높은 에폭."""
+    """Ultralytics가 best.pt를 고르고 조기 종료를 세는 기준(8.4부터 mAP50-95만)이 가장 높은 에폭.
+
+    값이 같으면 앞 에폭이다(Ultralytics는 더 커야만 최고를 바꾼다).
+    """
     valid = [r for r in rows if not math.isnan(r["map"])]
     if not valid:
         return None
-    return max(valid, key=lambda r: 0.1 * r["map50"] + 0.9 * r["map"])
+    return max(valid, key=lambda r: r["map"])
 
 
-def early_stop_epoch(rows: list[dict], epochs: int, patience: int) -> int:
-    """지금의 최고 에폭 뒤로 더 나아지지 않으면 학습이 끝나는 에폭 (Ultralytics: 최고 에폭 + patience)."""
-    best = best_epoch(rows)
+WARMUP_EPOCHS = 3  # Ultralytics 기본 워밍업 에폭 수 (학습 설정에서 바꾸지 않았다)
+
+
+def early_stop_best(rows: list[dict], warmup: int = WARMUP_EPOCHS) -> dict | None:
+    """조기 종료가 기준으로 삼는 최고 에폭. 워밍업 에폭은 빼고 고른다.
+
+    사전학습 가중치로 시작하면 1에폭 dev 값이 높게 나왔다가 워밍업 동안 떨어진다.
+    워밍업 에폭을 최고값으로 치면, 워밍업 뒤 몇 에폭 안에 그 값을 못 넘는 순간 학습이 멈춘다
+    (2026-12-07 원래 구조 시드1: 1에폭 값을 못 넘어 6에폭에서 멈춤). 그래서 워밍업 뒤 에폭만 센다.
+    best.pt는 이와 별개로 모든 에폭 중 최고다(best_epoch).
+    """
+    return best_epoch([r for r in rows if r["epoch"] > warmup])
+
+
+def early_stop_epoch(rows: list[dict], epochs: int, patience: int, warmup: int = WARMUP_EPOCHS) -> int:
+    """지금의 최고 에폭(워밍업 제외) 뒤로 더 나아지지 않으면 학습이 끝나는 에폭 (최고 에폭 + patience)."""
+    best = early_stop_best(rows, warmup)
     if best is None:
         return epochs
     return min(epochs, best["epoch"] + patience)

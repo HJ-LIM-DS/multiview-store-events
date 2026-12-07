@@ -15,8 +15,10 @@
   dev : uv run python scripts/tune_verifier.py --pred dev_final --rules configs/rules/final.yaml \\
           --scores vlm=<WORK_DIR>/verify/dev_final/scores_vlm.csv classifier=<...>/scores_classifier.csv
   test: uv run python scripts/tune_verifier.py --pred test_final --rules configs/rules/final.yaml \\
-          --scores vlm=<...> --selection results/h5_dev_selection.json --allow-test
-출력: results/h5_dev_selection.json (dev), results/h5_test.json + h5_test_counts_<before/after/control_views2>.json (test, 평가 단위별 개수)
+          --scores vlm=<...> classifier=<...> --selection results/h5_dev_selection.json --allow-test
+        (dev에서 기준값을 고른 검증기를 모두 적용하고, 최종 검증기는 selection의 final로 표시한다)
+출력: results/h5_dev_selection.json (dev), results/h5_test.json
+      + h5_test_counts_<before/control_views2/after_<검증기>>.json (test, 평가 단위별 개수)
 점수 파일(CSV): clip_id, track, frame, score (후보마다 한 줄, 높을수록 흡연)
 """
 
@@ -108,14 +110,17 @@ def main() -> None:
     parser.add_argument("--allow-test", action="store_true")
     parser.add_argument("--n-boot", type=int, default=2000)
     parser.add_argument("--out", default="results/h5_dev_selection.json", help="dev 모드 결과 파일 (코드 점검 때만 바꾼다)")
+    parser.add_argument("--check", action="store_true",
+                        help="코드 점검: test 모드 계산을 dev 결과에 돌려 WORK_DIR/eval/ 에만 쓴다")
     args = parser.parse_args()
 
     paths = load_paths()
     run_info = json.loads((paths.work_dir / "pred" / args.pred / "run_info.json").read_text(encoding="utf-8"))
     if run_info["split"] == "test" and not (args.allow_test and args.selection):
         raise SystemExit("test는 dev에서 고른 검증기(--selection)로 한 번만 평가합니다. 의도한 실행이면 --allow-test 를 붙이세요.")
-    if args.selection and run_info["split"] != "test":
+    if args.selection and run_info["split"] != "test" and not args.check:
         raise SystemExit("--selection 은 test 평가에만 씁니다.")
+    out_dir, prefix = (paths.work_dir / "eval", "h5_check") if args.check else (REPO_ROOT / "results", "h5_test")
     rules = {**load_rules(args.rules), "smoke_source": "rule", "smoke_min_views": 1, "verify_threshold": None}
     scores = {}
     for spec in args.scores:
@@ -147,31 +152,44 @@ def main() -> None:
         print(f"저장: {path}")
         return
 
+    # test: dev에서 기준값을 고른 검증기를 모두 적용한다(최종 검증기 + 제로샷 VLM, 사전 등록 8장 2026-12-07).
+    # LoRA는 시도하지 않았으므로 없다. 최종 검증기는 selection["final"]이다.
     selection = json.loads((REPO_ROOT / args.selection).read_text(encoding="utf-8"))
-    name = selection["final"]
-    threshold = float(selection["verifiers"][name]["chosen"]["threshold"])
-    after = evaluate_clips(with_scores(items, scores[name]), {**rules, "verify_threshold": threshold})
+    final = selection["final"]
+    names = [n for n in selection["verifiers"] if selection["verifiers"][n].get("chosen") and n in scores]
+    if final not in names:
+        raise SystemExit(f"최종 검증기({final})의 점수 파일이 --scores 에 없습니다.")
     units_b, groups = before["fused"]
-    units_a = after["fused"][0]
-    report = {"verifier": name, "threshold": threshold, "n_candidates": base["n_alarms"],
-              "n_calls": int(scores[name]["crop_id"].nunique()) if "crop_id" in scores[name] else len(scores[name])}
-    for label, res in (("before", before), ("after", after), ("control_views2", control)):
+    report = {"final": final, "n_candidates": base["n_alarms"], "verifiers": {}}
+    results = {"before": before, "control_views2": control}
+    for label, res in results.items():
         u, g = res["fused"]
         report[label] = {**smoking_row(res), "n_alarms": n_alarms(res),
                          "recall_ci": bootstrap_ci(u, g, "smoking", "recall", args.n_boot),
                          "fp_per_hour_ci": bootstrap_ci(u, g, "smoking", "fp_per_hour", args.n_boot)}
-    for metric in ("recall", "fp_per_hour"):
-        d, lo, hi = bootstrap_diff_ci(units_a, units_b, groups, "smoking", metric, args.n_boot)
-        report[f"diff_{metric}"] = {"after_minus_before": d, "ci": [lo, hi]}
+    for name in names:
+        threshold = float(selection["verifiers"][name]["chosen"]["threshold"])
+        after = evaluate_clips(with_scores(items, scores[name]), {**rules, "verify_threshold": threshold})
+        results[f"after_{name}"] = after
+        u, g = after["fused"]
+        v = {"threshold": threshold,
+             "n_calls": int(scores[name]["crop_id"].nunique()) if "crop_id" in scores[name] else len(scores[name]),
+             **smoking_row(after), "n_alarms": n_alarms(after),
+             "recall_ci": bootstrap_ci(u, g, "smoking", "recall", args.n_boot),
+             "fp_per_hour_ci": bootstrap_ci(u, g, "smoking", "fp_per_hour", args.n_boot)}
+        for metric in ("recall", "fp_per_hour"):
+            d, lo, hi = bootstrap_diff_ci(u, units_b, groups, "smoking", metric, args.n_boot)
+            v[f"diff_{metric}"] = {"after_minus_before": d, "ci": [lo, hi]}
+        report["verifiers"][name] = v
     print(json.dumps(json_safe(report), ensure_ascii=False, indent=1))
     out = {"pred": args.pred, "rules_file": args.rules, "rules": rules, "selection": args.selection,
            "n_boot": args.n_boot, "report": json_safe(report)}
-    path = REPO_ROOT / "results" / "h5_test.json"
+    path = out_dir / f"{prefix}.json"
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"저장: {path}")
     # 평가 단위(세션·시점)별 개수: CI에서 요약·신뢰구간을 다시 계산할 수 있게 따로 남긴다(박스·라벨 원자료 없음)
-    for label, res in (("before", before), ("after", after), ("control_views2", control)):
-        counts_path = REPO_ROOT / "results" / f"h5_test_counts_{label}.json"
+    for label, res in results.items():
+        counts_path = out_dir / f"{prefix}_counts_{label}.json"
         counts_path.write_text(dumps_report({"label": label, "counts": counts_record(res)}), encoding="utf-8",
                                newline="\n")
         print(f"저장: {counts_path}")
