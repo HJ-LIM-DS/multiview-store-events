@@ -156,8 +156,8 @@ def main() -> None:
            "target_boxes": n_cane, "target_sessions": n_cane_sessions,
            "conditions": CONDITIONS, "per_condition": per_condition, "target_ap50": cane,
            "base_seed_range": seed_range, "pairs": pairs, "n_boot": args.n_boot, "boot_seed": 0}
-    name = "h1_check" if args.check else "h1_test"
-    path = (paths.work_dir / "eval" if args.check else REPO_ROOT / "results") / f"{name}.json"
+    out_name = "h1_check" if args.check else "h1_test"
+    path = (paths.work_dir / "eval" if args.check else REPO_ROOT / "results") / f"{out_name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     arrays = {"image_session": np.array(sessions)}  # 이미지별 결과를 이어 붙이고, 이미지마다 개수를 함께 남긴다
@@ -168,7 +168,7 @@ def main() -> None:
         arrays[f"{run}_n_pred"] = np.array([len(x["conf"]) for x in s])
         arrays[f"{run}_n_target"] = np.array([len(x["target_cls"]) for x in s])
     (paths.work_dir / "eval").mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(paths.work_dir / "eval" / f"{name}_stats.npz", **arrays)
+    np.savez_compressed(paths.work_dir / "eval" / f"{out_name}_stats.npz", **arrays)
     print(f"이미지 {len(images)}장, 세션 {len(keys)}개, {tname} 박스 {n_cane}개 ({n_cane_sessions}세션)")
     for cond in list(CONDITIONS) + [BASE_MEAN]:
         print(f"  {cond}: {tname} AP50 {cane[cond]:.3f}")
