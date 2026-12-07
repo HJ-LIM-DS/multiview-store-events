@@ -4,7 +4,7 @@
 # 초당 이미지 수 = trtexec Throughput(초당 실행 횟수) x 8.
 #
 # 실행 (Windows PowerShell, 저장소 폴더에서, Triton 서버는 꺼 둔다):
-#   docker run --rm --gpus all -v D:\work\multiview-store-events:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 `
+#   docker run --rm --gpus all -v <WORK_DIR>:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 `
 #     bash /repo/serving/bench_trtexec.sh
 # 출력: /work/serving/trtexec_bench_<모델>.log, /work/serving/trtexec_bench.tsv
 set -euo pipefail

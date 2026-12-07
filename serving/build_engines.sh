@@ -5,7 +5,7 @@
 # 그 뒤 릴리스는 이 PC의 드라이버(610.88)보다 새 드라이버를 요구한다. 26.05는 TensorRT 10의 마지막 릴리스다.
 #
 # 실행 (Windows PowerShell, 저장소 폴더에서):
-#   docker run --rm --gpus all -v D:\work\multiview-store-events:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 `
+#   docker run --rm --gpus all -v <WORK_DIR>:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 `
 #     bash /repo/serving/build_engines.sh
 # 출력: /work/serving/model_repository/<모델>/{config.pbtxt, configs/nobatch.pbtxt, 1/model.plan}
 set -euo pipefail

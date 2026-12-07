@@ -27,7 +27,7 @@ TensorRT 엔진은 만든 TensorRT 버전에서만 돌기 때문에, 엔진은 T
 
 ## 실행 순서
 
-PowerShell은 저장소 폴더에서, `uv run`은 WSL2에서 실행한다. `WORK_DIR`은 `D:\work\multiview-store-events`(컨테이너 안 `/work`)다.
+PowerShell은 저장소 폴더에서, `uv run`은 WSL2에서 실행한다. 아래 명령의 `<WORK_DIR>`은 `.env`의 `WORK_DIR`을 Windows 경로로 쓴 것이다(예: `D:\work\multiview-store-events`). 컨테이너 안에서는 `/work`로 보인다.
 
 1. ONNX 내보내기와 INT8 보정 입력 만들기
 
@@ -39,17 +39,17 @@ PowerShell은 저장소 폴더에서, `uv run`은 WSL2에서 실행한다. `WORK
 2. 엔진 만들기(TensorRT 컨테이너)
 
    ```powershell
-   docker run --rm --gpus all -v D:\work\multiview-store-events:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 bash /repo/serving/build_engines.sh
+   docker run --rm --gpus all -v <WORK_DIR>:/work -v ${PWD}:/repo nvcr.io/nvidia/tensorrt:26.05-py3 bash /repo/serving/build_engines.sh
    ```
 
 3. 서버 띄우기. 위는 동적 배칭 켬, 아래는 끔이다(위 구성의 자동 완성 설명 참고).
 
    ```powershell
-   docker run -d --name triton --gpus all --shm-size=1g -p 8000:8000 -p 8001:8001 -p 8002:8002 -v D:\work\multiview-store-events\serving\model_repository:/models nvcr.io/nvidia/tritonserver:26.05-py3 tritonserver --model-repository=/models --model-control-mode=explicit --load-model=pose --load-model=aid --load-model=osnet
+   docker run -d --name triton --gpus all --shm-size=1g -p 8000:8000 -p 8001:8001 -p 8002:8002 -v <WORK_DIR>\serving\model_repository:/models nvcr.io/nvidia/tritonserver:26.05-py3 tritonserver --model-repository=/models --model-control-mode=explicit --load-model=pose --load-model=aid --load-model=osnet
    ```
 
    ```powershell
-   docker run -d --name triton --gpus all --shm-size=1g -p 8000:8000 -p 8001:8001 -p 8002:8002 -v D:\work\multiview-store-events\serving\model_repository:/models nvcr.io/nvidia/tritonserver:26.05-py3 tritonserver --model-repository=/models --model-control-mode=explicit --model-config-name=nobatch --disable-auto-complete-config --load-model=pose --load-model=aid --load-model=osnet
+   docker run -d --name triton --gpus all --shm-size=1g -p 8000:8000 -p 8001:8001 -p 8002:8002 -v <WORK_DIR>\serving\model_repository:/models nvcr.io/nvidia/tritonserver:26.05-py3 tritonserver --model-repository=/models --model-control-mode=explicit --model-config-name=nobatch --disable-auto-complete-config --load-model=pose --load-model=aid --load-model=osnet
    ```
 
    정확도 확인에서 `aid_int8`을 쓸 때는 `--load-model=aid_int8`을 더한다.
