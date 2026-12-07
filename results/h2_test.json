@@ -1,0 +1,1497 @@
+{
+ "a": "tracking_test_relink",
+ "b": "tracking_test_bytetrack",
+ "clips": 81,
+ "sessions": 15,
+ "n_boot": 2000,
+ "summary": {
+  "a": {
+   "idf1": 0.8355818394628226,
+   "fragments": 1.6049382716049383
+  },
+  "b": {
+   "idf1": 0.7627995642701525,
+   "fragments": 2.197530864197531
+  }
+ },
+ "diff": {
+  "idf1": {
+   "a_minus_b": 0.07278227519267011,
+   "ci": [
+    0.04626973035690124,
+    0.09627296768276093
+   ]
+  },
+  "fragments": {
+   "a_minus_b": -0.5925925925925926,
+   "ci": [
+    -0.7948717948717949,
+    -0.4229938271604941
+   ]
+  }
+ },
+ "clips_counts": {
+  "a": [
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_d_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "d",
+    "idtp": 25,
+    "idfp": 0,
+    "idfn": 47,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_e_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "e",
+    "idtp": 19,
+    "idfp": 0,
+    "idfn": 84,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_f_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "f",
+    "idtp": 39,
+    "idfp": 2,
+    "idfn": 57,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CA_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CA",
+    "idtp": 78,
+    "idfp": 2,
+    "idfn": 20,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CB_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CB",
+    "idtp": 65,
+    "idfp": 6,
+    "idfn": 9,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CC_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CC",
+    "idtp": 61,
+    "idfp": 0,
+    "idfn": 40,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CD_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CD",
+    "idtp": 32,
+    "idfp": 0,
+    "idfn": 61,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CE_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CE",
+    "idtp": 45,
+    "idfp": 4,
+    "idfn": 48,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CF_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CF",
+    "idtp": 60,
+    "idfp": 2,
+    "idfn": 15,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_a_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "a",
+    "idtp": 71,
+    "idfp": 5,
+    "idfn": 13,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_b_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "b",
+    "idtp": 58,
+    "idfp": 6,
+    "idfn": 68,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_c_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "c",
+    "idtp": 85,
+    "idfp": 25,
+    "idfn": 15,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_d_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "d",
+    "idtp": 104,
+    "idfp": 18,
+    "idfn": 10,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_e_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "e",
+    "idtp": 106,
+    "idfp": 21,
+    "idfn": 4,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_f_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "f",
+    "idtp": 46,
+    "idfp": 5,
+    "idfn": 45,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CA_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CA",
+    "idtp": 42,
+    "idfp": 7,
+    "idfn": 46,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CB_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CB",
+    "idtp": 47,
+    "idfp": 0,
+    "idfn": 47,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CC_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CC",
+    "idtp": 51,
+    "idfp": 0,
+    "idfn": 61,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CD_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CD",
+    "idtp": 125,
+    "idfp": 11,
+    "idfn": 19,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CE_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CE",
+    "idtp": 66,
+    "idfp": 22,
+    "idfn": 81,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CF_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CF",
+    "idtp": 78,
+    "idfp": 10,
+    "idfn": 23,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_a_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "a",
+    "idtp": 50,
+    "idfp": 6,
+    "idfn": 37,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_b_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "b",
+    "idtp": 94,
+    "idfp": 42,
+    "idfn": 4,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_c_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "c",
+    "idtp": 80,
+    "idfp": 9,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_d_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "d",
+    "idtp": 63,
+    "idfp": 15,
+    "idfn": 14,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_e_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "e",
+    "idtp": 98,
+    "idfp": 11,
+    "idfn": 12,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_f_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "f",
+    "idtp": 52,
+    "idfp": 5,
+    "idfn": 33,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CA",
+    "idtp": 118,
+    "idfp": 1,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CB",
+    "idtp": 113,
+    "idfp": 32,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CC",
+    "idtp": 116,
+    "idfp": 32,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CD",
+    "idtp": 90,
+    "idfp": 28,
+    "idfn": 2,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CE",
+    "idtp": 111,
+    "idfp": 27,
+    "idfn": 1,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CF",
+    "idtp": 106,
+    "idfp": 24,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_a_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "a",
+    "idtp": 72,
+    "idfp": 4,
+    "idfn": 13,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_b_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "b",
+    "idtp": 75,
+    "idfp": 0,
+    "idfn": 60,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_c_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "c",
+    "idtp": 74,
+    "idfp": 15,
+    "idfn": 15,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_d_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "d",
+    "idtp": 105,
+    "idfp": 13,
+    "idfn": 7,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_e_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "e",
+    "idtp": 113,
+    "idfp": 12,
+    "idfn": 3,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_f_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "f",
+    "idtp": 47,
+    "idfp": 2,
+    "idfn": 52,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CA",
+    "idtp": 118,
+    "idfp": 1,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CB",
+    "idtp": 103,
+    "idfp": 28,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CC",
+    "idtp": 120,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CD",
+    "idtp": 60,
+    "idfp": 52,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CE",
+    "idtp": 93,
+    "idfp": 43,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CF",
+    "idtp": 94,
+    "idfp": 18,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_a_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "a",
+    "idtp": 54,
+    "idfp": 0,
+    "idfn": 24,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_b_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "b",
+    "idtp": 41,
+    "idfp": 11,
+    "idfn": 70,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_c_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "c",
+    "idtp": 65,
+    "idfp": 4,
+    "idfn": 5,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_d_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "d",
+    "idtp": 44,
+    "idfp": 0,
+    "idfn": 50,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_e_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "e",
+    "idtp": 50,
+    "idfp": 90,
+    "idfn": 71,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_f_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "f",
+    "idtp": 68,
+    "idfp": 0,
+    "idfn": 35,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CA",
+    "idtp": 157,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CB",
+    "idtp": 156,
+    "idfp": 0,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CC",
+    "idtp": 167,
+    "idfp": 1,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CD",
+    "idtp": 152,
+    "idfp": 4,
+    "idfn": 4,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CE",
+    "idtp": 164,
+    "idfp": 7,
+    "idfn": 5,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CF",
+    "idtp": 146,
+    "idfp": 7,
+    "idfn": 15,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "a",
+    "idtp": 33,
+    "idfp": 0,
+    "idfn": 46,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "b",
+    "idtp": 49,
+    "idfp": 0,
+    "idfn": 58,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "c",
+    "idtp": 48,
+    "idfp": 0,
+    "idfn": 25,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_d_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "d",
+    "idtp": 48,
+    "idfp": 1,
+    "idfn": 20,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_e_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "e",
+    "idtp": 44,
+    "idfp": 39,
+    "idfn": 56,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_f_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "f",
+    "idtp": 67,
+    "idfp": 5,
+    "idfn": 16,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CA",
+    "idtp": 161,
+    "idfp": 3,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CB",
+    "idtp": 156,
+    "idfp": 3,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CC",
+    "idtp": 166,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CD",
+    "idtp": 149,
+    "idfp": 4,
+    "idfn": 2,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CE",
+    "idtp": 156,
+    "idfp": 8,
+    "idfn": 10,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CF",
+    "idtp": 150,
+    "idfp": 7,
+    "idfn": 11,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "a",
+    "idtp": 50,
+    "idfp": 0,
+    "idfn": 41,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "b",
+    "idtp": 37,
+    "idfp": 2,
+    "idfn": 54,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "c",
+    "idtp": 69,
+    "idfp": 2,
+    "idfn": 5,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CA",
+    "idtp": 93,
+    "idfp": 5,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CB",
+    "idtp": 98,
+    "idfp": 18,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CC",
+    "idtp": 105,
+    "idfp": 17,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CD",
+    "idtp": 62,
+    "idfp": 37,
+    "idfn": 2,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CE",
+    "idtp": 116,
+    "idfp": 11,
+    "idfn": 1,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CF",
+    "idtp": 90,
+    "idfp": 10,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "a",
+    "idtp": 35,
+    "idfp": 1,
+    "idfn": 33,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "b",
+    "idtp": 36,
+    "idfp": 0,
+    "idfn": 56,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "c",
+    "idtp": 32,
+    "idfp": 1,
+    "idfn": 18,
+    "fragments": 2
+   }
+  ],
+  "b": [
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_d_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "d",
+    "idtp": 25,
+    "idfp": 0,
+    "idfn": 47,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_e_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "e",
+    "idtp": 19,
+    "idfp": 0,
+    "idfn": 84,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYA_07-19_12-30-50_f_DF6_F4",
+    "session": "BU_DYA_07-19_12-30-50",
+    "camera": "f",
+    "idtp": 39,
+    "idfp": 2,
+    "idfn": 57,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CA_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CA",
+    "idtp": 78,
+    "idfp": 2,
+    "idfn": 20,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CB_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CB",
+    "idtp": 54,
+    "idfp": 6,
+    "idfn": 20,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CC_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CC",
+    "idtp": 61,
+    "idfp": 0,
+    "idfn": 40,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CD_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CD",
+    "idtp": 32,
+    "idfp": 0,
+    "idfn": 61,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CE_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CE",
+    "idtp": 45,
+    "idfp": 4,
+    "idfn": 48,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_65_BU_DYB_10-13_12-03-56_CF_DF2_F4",
+    "session": "BU_DYB_10-13_12-03-56",
+    "camera": "CF",
+    "idtp": 60,
+    "idfp": 2,
+    "idfn": 15,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_a_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "a",
+    "idtp": 38,
+    "idfp": 5,
+    "idfn": 46,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_b_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "b",
+    "idtp": 58,
+    "idfp": 6,
+    "idfn": 68,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_c_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "c",
+    "idtp": 85,
+    "idfp": 12,
+    "idfn": 15,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_d_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "d",
+    "idtp": 75,
+    "idfp": 10,
+    "idfn": 39,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_e_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "e",
+    "idtp": 60,
+    "idfp": 9,
+    "idfn": 50,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYA_07-19_11-46-00_f_DF6_F4",
+    "session": "BU_DYA_07-19_11-46-00",
+    "camera": "f",
+    "idtp": 46,
+    "idfp": 5,
+    "idfn": 45,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CA_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CA",
+    "idtp": 42,
+    "idfp": 7,
+    "idfn": 46,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CB_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CB",
+    "idtp": 47,
+    "idfp": 0,
+    "idfn": 47,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CC_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CC",
+    "idtp": 51,
+    "idfp": 0,
+    "idfn": 61,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CD_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CD",
+    "idtp": 77,
+    "idfp": 0,
+    "idfn": 67,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CE_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CE",
+    "idtp": 66,
+    "idfp": 22,
+    "idfn": 81,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_66_BU_DYB_10-13_12-06-02_CF_DF2_F4",
+    "session": "BU_DYB_10-13_12-06-02",
+    "camera": "CF",
+    "idtp": 39,
+    "idfp": 5,
+    "idfn": 62,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_a_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "a",
+    "idtp": 50,
+    "idfp": 6,
+    "idfn": 37,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_b_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "b",
+    "idtp": 52,
+    "idfp": 4,
+    "idfn": 46,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_c_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "c",
+    "idtp": 62,
+    "idfp": 6,
+    "idfn": 18,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_d_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "d",
+    "idtp": 63,
+    "idfp": 15,
+    "idfn": 14,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_e_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "e",
+    "idtp": 56,
+    "idfp": 0,
+    "idfn": 54,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYA_07-19_11-54-57_f_DF6_F4",
+    "session": "BU_DYA_07-19_11-54-57",
+    "camera": "f",
+    "idtp": 34,
+    "idfp": 5,
+    "idfn": 51,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CA",
+    "idtp": 118,
+    "idfp": 1,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CB",
+    "idtp": 113,
+    "idfp": 32,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CC",
+    "idtp": 116,
+    "idfp": 32,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CD",
+    "idtp": 68,
+    "idfp": 7,
+    "idfn": 24,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CE",
+    "idtp": 89,
+    "idfp": 20,
+    "idfn": 23,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_67_BU_DYB_10-13_10-14-49_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-14-49",
+    "camera": "CF",
+    "idtp": 67,
+    "idfp": 19,
+    "idfn": 39,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_a_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "a",
+    "idtp": 38,
+    "idfp": 0,
+    "idfn": 47,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_b_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "b",
+    "idtp": 56,
+    "idfp": 0,
+    "idfn": 79,
+    "fragments": 5
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_c_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "c",
+    "idtp": 74,
+    "idfp": 9,
+    "idfn": 15,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_d_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "d",
+    "idtp": 81,
+    "idfp": 5,
+    "idfn": 31,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_e_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "e",
+    "idtp": 66,
+    "idfp": 0,
+    "idfn": 50,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYA_07-19_12-04-44_f_DF6_F4",
+    "session": "BU_DYA_07-19_12-04-44",
+    "camera": "f",
+    "idtp": 47,
+    "idfp": 2,
+    "idfn": 52,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CA",
+    "idtp": 105,
+    "idfp": 1,
+    "idfn": 13,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CB",
+    "idtp": 88,
+    "idfp": 25,
+    "idfn": 15,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CC",
+    "idtp": 120,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CD",
+    "idtp": 28,
+    "idfp": 31,
+    "idfn": 32,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CE",
+    "idtp": 93,
+    "idfp": 43,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_68_BU_DYB_10-13_10-17-17_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-17-17",
+    "camera": "CF",
+    "idtp": 94,
+    "idfp": 18,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_a_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "a",
+    "idtp": 54,
+    "idfp": 0,
+    "idfn": 24,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_b_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "b",
+    "idtp": 41,
+    "idfp": 11,
+    "idfn": 70,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_c_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "c",
+    "idtp": 65,
+    "idfp": 4,
+    "idfn": 5,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_d_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "d",
+    "idtp": 44,
+    "idfp": 0,
+    "idfn": 50,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_e_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "e",
+    "idtp": 50,
+    "idfp": 20,
+    "idfn": 71,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYA_07-20_14-59-57_f_DF6_M4",
+    "session": "BU_DYA_07-20_14-59-57",
+    "camera": "f",
+    "idtp": 68,
+    "idfp": 0,
+    "idfn": 35,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CA",
+    "idtp": 157,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CB",
+    "idtp": 156,
+    "idfp": 0,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CC",
+    "idtp": 167,
+    "idfp": 1,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CD",
+    "idtp": 66,
+    "idfp": 0,
+    "idfn": 90,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CE",
+    "idtp": 164,
+    "idfp": 7,
+    "idfn": 5,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_69_BU_DYB_10-13_10-19-42_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-19-42",
+    "camera": "CF",
+    "idtp": 89,
+    "idfp": 3,
+    "idfn": 72,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "a",
+    "idtp": 33,
+    "idfp": 0,
+    "idfn": 46,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "b",
+    "idtp": 49,
+    "idfp": 0,
+    "idfn": 58,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "c",
+    "idtp": 48,
+    "idfp": 0,
+    "idfn": 25,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_d_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "d",
+    "idtp": 48,
+    "idfp": 1,
+    "idfn": 20,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_e_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "e",
+    "idtp": 44,
+    "idfp": 11,
+    "idfn": 56,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYA_07-20_15-01-52_f_DF6_M4",
+    "session": "BU_DYA_07-20_15-01-52",
+    "camera": "f",
+    "idtp": 39,
+    "idfp": 5,
+    "idfn": 44,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CA",
+    "idtp": 161,
+    "idfp": 3,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CB",
+    "idtp": 156,
+    "idfp": 3,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CC",
+    "idtp": 166,
+    "idfp": 2,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CD",
+    "idtp": 77,
+    "idfp": 2,
+    "idfn": 74,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CE",
+    "idtp": 89,
+    "idfp": 2,
+    "idfn": 77,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_70_BU_DYB_10-13_10-21-44_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-21-44",
+    "camera": "CF",
+    "idtp": 83,
+    "idfp": 2,
+    "idfn": 78,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "a",
+    "idtp": 45,
+    "idfp": 0,
+    "idfn": 46,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "b",
+    "idtp": 37,
+    "idfp": 2,
+    "idfn": 54,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYA_07-20_15-04-31_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-04-31",
+    "camera": "c",
+    "idtp": 42,
+    "idfp": 2,
+    "idfn": 32,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CA_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CA",
+    "idtp": 93,
+    "idfp": 5,
+    "idfn": 0,
+    "fragments": 1
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CB_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CB",
+    "idtp": 51,
+    "idfp": 13,
+    "idfn": 47,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CC_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CC",
+    "idtp": 101,
+    "idfp": 3,
+    "idfn": 4,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CD_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CD",
+    "idtp": 23,
+    "idfp": 8,
+    "idfn": 41,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CE_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CE",
+    "idtp": 75,
+    "idfp": 5,
+    "idfn": 42,
+    "fragments": 3
+   },
+   {
+    "clip_id": "C_3_14_71_BU_DYB_10-13_10-45-53_CF_DF2_M4",
+    "session": "BU_DYB_10-13_10-45-53",
+    "camera": "CF",
+    "idtp": 51,
+    "idfp": 6,
+    "idfn": 39,
+    "fragments": 2
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_a_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "a",
+    "idtp": 27,
+    "idfp": 1,
+    "idfn": 41,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_b_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "b",
+    "idtp": 36,
+    "idfp": 0,
+    "idfn": 56,
+    "fragments": 4
+   },
+   {
+    "clip_id": "C_3_14_72_BU_DYA_07-20_15-07-07_c_DF6_M4",
+    "session": "BU_DYA_07-20_15-07-07",
+    "camera": "c",
+    "idtp": 32,
+    "idfp": 1,
+    "idfn": 18,
+    "fragments": 2
+   }
+  ]
+ }
+}

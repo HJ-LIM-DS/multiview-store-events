@@ -1,0 +1,129 @@
+{
+ "pred": "test_final",
+ "rules_file": "configs/rules/final.yaml",
+ "rules": {
+  "min_aid_frames": 13,
+  "smoke_near": 0.5,
+  "smoke_far": 0.75,
+  "smoke_window": 120,
+  "smoke_k": 4,
+  "recent_aid_window": 15,
+  "smoke_source": "rule",
+  "smoke_threshold": 0.9989932291799144,
+  "smoke_min_views": 1,
+  "fusion": "identity",
+  "verify_threshold": null
+ },
+ "selection": "results/h5_dev_selection.json",
+ "n_boot": 2000,
+ "report": {
+  "final": "classifier",
+  "n_candidates": 83,
+  "verifiers": {
+   "vlm": {
+    "threshold": -2.859365463256836,
+    "n_calls": 59,
+    "n_gt": 34,
+    "tp": 27,
+    "fp": 1,
+    "dup": 13,
+    "ignored": 0,
+    "recall": 0.7941176470588235,
+    "fp_per_hour": 2.4236983842010775,
+    "n_alarms": 69,
+    "recall_ci": [
+     0.65625,
+     0.9166666666666666
+    ],
+    "fp_per_hour_ci": [
+     0.0,
+     7.609788765939646
+    ],
+    "diff_recall": {
+     "after_minus_before": -0.08823529411764708,
+     "ci": [
+      -0.18918918918918914,
+      0.0
+     ]
+    },
+    "diff_fp_per_hour": {
+     "after_minus_before": -24.236983842010773,
+     "ci": [
+      -39.73096459545255,
+      -10.537558662672105
+     ]
+    }
+   },
+   "classifier": {
+    "threshold": -3.73535155,
+    "n_calls": 59,
+    "n_gt": 34,
+    "tp": 30,
+    "fp": 0,
+    "dup": 13,
+    "ignored": 1,
+    "recall": 0.8823529411764706,
+    "fp_per_hour": 0.0,
+    "n_alarms": 72,
+    "recall_ci": [
+     0.7714285714285715,
+     0.9722222222222222
+    ],
+    "fp_per_hour_ci": [
+     0.0,
+     0.0
+    ],
+    "diff_recall": {
+     "after_minus_before": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "diff_fp_per_hour": {
+     "after_minus_before": -26.66068222621185,
+     "ci": [
+      -41.75359644741779,
+      -12.600928334215517
+     ]
+    }
+   }
+  },
+  "before": {
+   "n_gt": 34,
+   "tp": 30,
+   "fp": 11,
+   "dup": 13,
+   "ignored": 1,
+   "recall": 0.8823529411764706,
+   "fp_per_hour": 26.66068222621185,
+   "n_alarms": 83,
+   "recall_ci": [
+    0.7714285714285715,
+    0.9722222222222222
+   ],
+   "fp_per_hour_ci": [
+    12.60092833421551,
+    41.75359644741778
+   ]
+  },
+  "control_views2": {
+   "n_gt": 34,
+   "tp": 24,
+   "fp": 0,
+   "dup": 0,
+   "ignored": 0,
+   "recall": 0.7058823529411765,
+   "fp_per_hour": 0.0,
+   "n_alarms": 83,
+   "recall_ci": [
+    0.5483137829912023,
+    0.8484848484848485
+   ],
+   "fp_per_hour_ci": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

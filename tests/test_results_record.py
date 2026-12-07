@@ -20,7 +20,7 @@ from msevents.results_tables import LATENCY_HEADER, event_table, latency_rows, m
 
 RECORDS = sorted((REPO_ROOT / "results").glob("events_*.json"))
 # results.md에 표가 실린 기록과 표에 쓰는 분할 이름
-IN_RESULTS_MD = {"events_dev_base": "dev", "events_test_base": "test"}
+IN_RESULTS_MD = {"events_dev_base": "dev", "events_test_base": "test", "events_test_final": "test"}
 
 
 @cache
