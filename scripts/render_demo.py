@@ -15,6 +15,7 @@
   최종 데모: uv run python scripts/render_demo.py --selection --allow-test   (먼저 scripts/select_demo.py)
   점검용   : uv run python scripts/render_demo.py --pred dev_final --session <세션> --rules configs/rules/final.yaml
 출력: WORK_DIR/demo/demo_final.mp4, demo_final.json(구간 시작 시각), check/*.png(점검용 장면), docs/figures/demo.gif
+      demo_1_success.mp4(타이틀~흡연), demo_2_failure.mp4(실패 사례), demo_3_results.mp4(결과 카드): 따로 올리는 영상
       점검용은 WORK_DIR/demo/<세션>_<pred>.mp4
 """
 
@@ -660,6 +661,34 @@ def make_gif(video: Path, start_s: float, seconds: float, out: Path) -> None:
                     "-t", f"{seconds:.2f}", "-i", str(video), "-vf", vf, str(out)], check=True)
 
 
+PARTS = (  # 따로 올릴 영상 3개: (파일 이름, 시작 구간, 끝 구간). 끝이 None이면 영상 끝까지
+    ("demo_1_success", "title", "failure"),  # 타이틀, 시스템 구조, 교통약자, 흡연
+    ("demo_2_failure", "failure", "results"),  # 실패 사례
+    ("demo_3_results", "results", None),  # 결과, 가설, 다음 단계 카드
+)
+
+
+def split_parts(video: Path, starts: dict, seconds: float) -> dict:
+    """전체 데모를 성공 사례, 실패 사례, 결과 카드 영상 3개로 자른다.
+
+    구간 경계는 프레임 단위(1/OUT_FPS초)라서, 시작 위치로 이동한 뒤 정해진 프레임 수만큼만 다시 인코딩한다.
+    """
+    import imageio_ffmpeg
+
+    out = {}
+    for name, first, last in PARTS:
+        start_s = starts[first]
+        end_s = starts[last] if last else seconds
+        frames = round((end_s - start_s) * OUT_FPS)
+        path = video.with_name(f"{name}.mp4")
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{start_s:.4f}",
+                        "-i", str(video), "-frames:v", str(frames), "-c:v", "libx264", "-crf", "20",
+                        "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(path)], check=True)
+        out[name] = {"file": path.name, "start_s": start_s, "seconds": frames / OUT_FPS,
+                     "mb": round(path.stat().st_size / 1e6, 1)}
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--selection", action="store_true", help="WORK_DIR/demo/selection.json의 세션으로 최종 데모를 만든다")
@@ -734,6 +763,7 @@ def main() -> None:
     writer.close()
 
     info = {"selection": sel, "fps": OUT_FPS, "seconds": writer.n / OUT_FPS, "segments_start_s": starts}
+    info["parts"] = split_parts(video, starts, writer.n / OUT_FPS)
     (out_dir / "demo_final.json").write_text(json.dumps(info, indent=1, ensure_ascii=False), encoding="utf-8")
     gif = REPO_ROOT / "docs" / "figures" / "demo.gif"
     make_gif(video, starts["mobility"] + 4, args.gif_seconds, gif)

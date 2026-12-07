@@ -124,7 +124,7 @@ uv run python scripts/tune_relink.py --emb osnet --aids aid_p2strip_s960 --rules
 uv run python scripts/analyze_errors.py --pred test_final --rules configs/rules/final.yaml --aids aid_p2strip_s960 \
     --base-pred test_base --base-rules configs/rules/mvp.yaml --base-aids aid_base_s960   # 오류 분석 (베이스라인과 비교)
 uv run python scripts/select_demo.py --allow-test           # 데모 세션 고르기 (규칙은 results.md 6.1)
-uv run python scripts/render_demo.py --selection --allow-test   # 데모 MP4와 README GIF
+uv run python scripts/render_demo.py --selection --allow-test   # 데모 MP4(전체, 3편)와 README GIF
 uv run python scripts/make_figures.py                       # docs/figures의 그림
 uv run python scripts/results_tables.py                     # results/ 기록으로 결과표 다시 계산
 ```

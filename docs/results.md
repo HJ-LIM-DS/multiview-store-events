@@ -675,6 +675,14 @@ uv run python scripts/analyze_errors.py --pred dev_final --rules configs/rules/f
 
 규칙을 커밋한 뒤 한 번 실행한 결과다(`WORK_DIR/demo/selection.json`). 영상은 `scripts/render_demo.py --selection --allow-test`로 만들었다(121.5초, 1920x1080, H.264). README의 GIF(`docs/figures/demo.gif`)는 교통약자 장면 앞부분 12초다.
 
+공개용 영상은 같은 스크립트가 전체 영상을 구간 경계에서 잘라 세 편으로 나눈다(내용은 전체 영상과 같다).
+
+| 영상 | 길이 | 내용 |
+|---|---|---|
+| `demo_1_success.mp4` | 74.2초 | 타이틀, 시스템 구조, 교통약자 장면, 흡연 장면 |
+| `demo_2_failure.mp4` | 18.3초 | 실패 장면(1배속)과 원인 |
+| `demo_3_results.mp4` | 29.0초 | test 결과, 가설 판정, 계획 대비 바뀐 점과 다음 단계 카드 |
+
 | 장면 | 세션 | 내용 |
 |---|---|---|
 | 교통약자 | BU_DYB_10-13_10-19-42 (카메라 6대) | 입장 1/1, 정지 1/1을 융합으로 찾음. 후보 8개 중 정지 정답을 찾은 세션 가운데 시점 수가 가장 많음 |
