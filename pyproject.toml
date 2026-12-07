@@ -37,6 +37,12 @@ serve = [
     "onnxslim>=0.1.50",
     "tritonclient[grpc]>=2.50",
 ]
+# 데모 영상(scripts/render_demo.py): H.264 MP4와 GIF 인코딩. ffmpeg 실행 파일이 패키지에 들어 있어 따로 설치하지 않아도 된다.
+# `uv sync --extra ml --extra demo` 로 설치한다. 한글 글꼴은 따로 필요하다(render_demo.py 설명).
+demo = [
+    "imageio-ffmpeg>=0.5",
+    "pillow>=10",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.6"]
