@@ -4,7 +4,11 @@
 
 ![데모: 교통약자 입장과 정지 (test 세션, 카메라 6대)](docs/figures/demo.gif)
 
-위 GIF는 학습·튜닝에 쓰지 않은 test 세션에서 최종 시스템이 낸 출력입니다(2배속). 주황 박스는 교통약자로 확정된 사람, 회색은 일반인, 하늘색은 보조기구, 노란 선은 출입구 구역입니다. 전체 데모(약 2분, 한국어 자막: 교통약자, 흡연, 실패 사례, 결과 요약)는 [Releases](../../releases)에 있습니다.
+위 GIF는 학습·튜닝에 쓰지 않은 test 세션에서 최종 시스템이 낸 출력입니다(2배속). 주황 박스는 교통약자로 확정된 사람, 회색은 일반인, 하늘색은 보조기구, 노란 선은 출입구 구역입니다. 전체 데모(한국어 자막)는 세 편으로 나눠 두었습니다.
+
+- [성공 사례](https://drive.google.com/file/d/1eXKP6bGxeUBHII_CYwBM1N4qiH-0KoGX/view?usp=drive_link) (74초): 시스템 구조, 교통약자 입장·정지(카메라 6대), 흡연(카메라 4대)
+- [실패 사례](https://drive.google.com/file/d/1NW2YnOOupSoSGcfe0ulvpFNgDiiflwPn/view?usp=drive_link) (18초): 입장을 놓친 장면과 원인
+- [결과 카드](https://drive.google.com/file/d/1TYdd_jaPb1_pJFqKtqsByTh5kv5s2w1K/view?usp=drive_link) (29초): test 결과, 가설 판정, 다음 단계
 
 ## 핵심 결과
 
